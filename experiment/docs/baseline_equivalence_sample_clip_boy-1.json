@@ -1,0 +1,23 @@
+{
+  "sequence": "boy-1",
+  "frames": 200,
+  "upstream_module": "/tmp/claude-1000/-home-user-Desktop-GB-workspace-SAMURAI/29f8acdd-206e-4f5f-bcaa-f3fd22a7c81e/scratchpad/up_c2ec8e1/sam2/__init__.py",
+  "comparisons": {
+    "sam2_vs_upstream": {
+      "identical_boxes": 200,
+      "frames": 200,
+      "frac_identical": 1.0,
+      "min_iou": 1.0,
+      "mean_iou": 1.0,
+      "max_abs_diff_px": 0
+    },
+    "sam2_naive_vs_upstream": {
+      "identical_boxes": 200,
+      "frames": 200,
+      "frac_identical": 1.0,
+      "min_iou": 1.0,
+      "mean_iou": 1.0,
+      "max_abs_diff_px": 0
+    }
+  }
+}

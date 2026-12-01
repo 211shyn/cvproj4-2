@@ -1,0 +1,9 @@
+# Experiment outputs and secrets must never be committed.
+results/
+secrets/
+token*.json
+client_secret*.json
+credentials*.json
+*service_account*.json
+__pycache__/
+.pytest_cache/

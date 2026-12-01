@@ -164,3 +164,13 @@ visualization/*
 
 # For Testing
 demo/
+
+# credentials / tokens (Google Drive OAuth etc.) -- never commit
+client_secret*.json
+*client_secret*.json
+credentials*.json
+token.json
+drive_token*.json
+*service_account*.json
+secrets/
+.config/sambench/
