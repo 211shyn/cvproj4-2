@@ -51,7 +51,9 @@ def prepare_frames_or_path(video_path):
 def main(args):
     # 체크포인트에 맞는 설정과 GPU 예측기를 준비하고, 입력 경로 및 박스 정보를 읽는다.
     model_cfg = determine_model_cfg(args.model_path)
-    predictor = build_sam2_video_predictor(model_cfg, args.model_path, device="cuda:0")
+    predictor = build_sam2_video_predictor(
+        model_cfg, args.model_path, device="cuda:0",
+        hydra_overrides_extra=[f"++model.motion_model={args.motion_model}"])
     frames_or_path = prepare_frames_or_path(args.video_path)
     prompts = load_txt(args.txt_path)
 
@@ -140,5 +142,7 @@ if __name__ == "__main__":
     parser.add_argument("--model_path", default="sam2/checkpoints/sam2.1_hiera_base_plus.pt", help="Path to the model checkpoint.")
     parser.add_argument("--video_output_path", default="demo.mp4", help="Path to save the output video.")
     parser.add_argument("--save_to_video", default=True, help="Save results to a video.")
+    parser.add_argument("--motion_model", default="cv", choices=["cv", "ca", "adaptive_cv", "adaptive_ca"],
+                        help="SAMURAI motion model (cv = original Kalman filter).")
     args = parser.parse_args()
     main(args)

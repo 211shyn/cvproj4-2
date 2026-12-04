@@ -53,6 +53,9 @@ def reset_model_state(predictor) -> None:
     predictor.stable_frames = 0
     predictor.frame_cnt = 0
     predictor.history = {}
+    reset = getattr(predictor.kf, "reset", None)        # adaptive motion-model state (q_scale)
+    if reset is not None:
+        reset()
 
 
 def _sync():

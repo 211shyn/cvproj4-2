@@ -129,6 +129,7 @@ class SamuraiDebugLogger:
             "kf_predict": m.kf.predict,
             "kf_update": m.kf.update,
             "kf_iou": m.kf.compute_iou,
+            "kf_missing": getattr(m.kf, "observe_missing", None),
         }
         sig = inspect.signature(self._orig["prep"])
 
@@ -149,11 +150,17 @@ class SamuraiDebugLogger:
                 "kf_initialised_before": m.kf_mean is not None,
                 "memory_frames": mem,
                 "kf_predicted_xyxy_1024": None, "kf_ious_candidates": None, "kf_updated": False,
+                "motion_model": getattr(m, "motion_model", "cv"),
             }
+            if getattr(m.kf, "is_adaptive", False) or getattr(m, "motion_model", "cv") != "cv":
+                self._cur["motion_info"] = None               # filled by kf.update / observe_missing
             return self._orig["prep"](*args, **kwargs)
 
         def kf_predict(mean, cov):
+            q_used = getattr(m.kf, "q_scale", None)
             out = self._orig["kf_predict"](mean, cov)
+            if self._cur is not None and q_used is not None and "motion_info" in self._cur:
+                self._cur["q_scale_used_in_predict"] = float(q_used)
             if self._cur is not None:
                 try:
                     self._cur["kf_predicted_xyxy_1024"] = [
@@ -162,10 +169,25 @@ class SamuraiDebugLogger:
                     self._cur["kf_predicted_xyxy_1024"] = {"error": repr(e)}
             return out
 
-        def kf_update(mean, cov, meas):
-            out = self._orig["kf_update"](mean, cov, meas)
+        def kf_update(mean, cov, meas, *args, **kwargs):
+            out = self._orig["kf_update"](mean, cov, meas, *args, **kwargs)
             if self._cur is not None:
                 self._cur["kf_updated"] = True
+                info = getattr(m.kf, "last_info", None)
+                if "motion_info" in self._cur and info is not None:
+                    self._cur["motion_info"] = {k: (float(v) if isinstance(v, (int, float)) and not isinstance(v, bool) else v)
+                                                for k, v in info.items()}
+                    self._cur["kf_measurement_xyah"] = [float(v) for v in np.asarray(meas).ravel()]
+                    if info.get("valid") is False:            # rejected inside update()
+                        self._cur["kf_updated"] = False
+            return out
+
+        def kf_missing(*args, **kwargs):
+            out = self._orig["kf_missing"](*args, **kwargs)
+            if self._cur is not None and "motion_info" in self._cur:
+                info = getattr(m.kf, "last_info", None)
+                if info is not None and info.get("valid") is False:
+                    self._cur["motion_info"] = dict(info)
             return out
 
         def kf_iou(pred_bbox, bboxes):
@@ -189,6 +211,8 @@ class SamuraiDebugLogger:
         m._prepare_memory_conditioned_features = prep
         m._forward_sam_heads = heads
         m.kf.predict, m.kf.update, m.kf.compute_iou = kf_predict, kf_update, kf_iou
+        if self._orig["kf_missing"] is not None:
+            m.kf.observe_missing = kf_missing
         self._attached = True
         return self
 
@@ -198,7 +222,8 @@ class SamuraiDebugLogger:
         m = self.model
         # remove the instance-level shadows so the class' own methods are used again
         for obj, name in ((m, "_prepare_memory_conditioned_features"), (m, "_forward_sam_heads"),
-                          (m.kf, "predict"), (m.kf, "update"), (m.kf, "compute_iou")):
+                          (m.kf, "predict"), (m.kf, "update"), (m.kf, "compute_iou"),
+                          (m.kf, "observe_missing")):
             obj.__dict__.pop(name, None)
         self._attached = False
 

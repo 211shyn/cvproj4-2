@@ -18,6 +18,7 @@ from sam2.modeling.sam.transformer import TwoWayTransformer
 from sam2.modeling.sam2_utils import get_1d_sine_pe, MLP, select_closest_cond_frames
 
 from sam2.utils.kalman_filter import KalmanFilter
+from sam2.utils.motion_models import MOTION_MODELS, build_motion_model
 
 # a large negative value as a placeholder score for missing objects
 NO_OBJ_SCORE = -1024.0
@@ -107,6 +108,21 @@ class SAM2Base(torch.nn.Module):
         memory_bank_iou_threshold: float = 0.5,
         memory_bank_obj_score_threshold: float = 0.0,
         memory_bank_kf_score_threshold: float = 0.0,
+        # Motion model (research/adaptive-motion-samurai). "cv" == original SAMURAI Kalman filter.
+        motion_model: str = "cv",  # one of "cv", "ca", "adaptive_cv", "adaptive_ca"
+        motion_dt: float = 1.0,
+        motion_std_weight_acceleration: float = None,  # CA only; None -> motion_models.DEFAULTS
+        motion_std_aspect_acceleration: float = None,
+        motion_acc_init_scale: float = None,
+        # Skip the KF update when the selected mask is empty. None -> True for adaptive_* modes,
+        # False for cv / ca (so cv keeps the original behaviour).
+        motion_skip_invalid_obs: bool = None,
+        adaptive_lambda_r: float = None,
+        adaptive_lambda_q: float = None,
+        adaptive_q_scale_max: float = None,
+        adaptive_q_ema_beta: float = None,
+        adaptive_confidence_threshold: float = None,
+        adaptive_nis_threshold: float = None,
     ):
         super().__init__()
 
@@ -198,8 +214,27 @@ class SAM2Base(torch.nn.Module):
         # Whether to use SAMURAI or original SAM 2
         self.samurai_mode = samurai_mode
 
-        # Init Kalman Filter
-        self.kf = KalmanFilter()
+        # Init motion model (Kalman filter); "cv" is the original SAMURAI KalmanFilter
+        if motion_model not in MOTION_MODELS:
+            raise ValueError(f"motion_model must be one of {MOTION_MODELS}, got {motion_model!r}")
+        self.motion_model = motion_model
+        self.motion_dt = motion_dt
+        self.kf = build_motion_model(
+            motion_model,
+            dt=motion_dt,
+            std_weight_acceleration=motion_std_weight_acceleration,
+            std_aspect_acceleration=motion_std_aspect_acceleration,
+            acc_init_scale=motion_acc_init_scale,
+            lambda_r=adaptive_lambda_r,
+            lambda_q=adaptive_lambda_q,
+            q_scale_max=adaptive_q_scale_max,
+            q_ema_beta=adaptive_q_ema_beta,
+            confidence_threshold=adaptive_confidence_threshold,
+            nis_threshold=adaptive_nis_threshold,
+        )
+        if motion_skip_invalid_obs is None:
+            motion_skip_invalid_obs = self.kf.is_adaptive
+        self.motion_skip_invalid_obs = bool(motion_skip_invalid_obs)
         self.kf_mean = None
         self.kf_covariance = None
         self.stable_frames = 0
@@ -218,6 +253,8 @@ class SAM2Base(torch.nn.Module):
         self.memory_bank_kf_score_threshold = memory_bank_kf_score_threshold
 
         print(f"\033[93mSAMURAI mode: {self.samurai_mode}\033[0m")
+        if self.samurai_mode and self.motion_model != "cv":
+            print(f"\033[93mSAMURAI motion model: {self.motion_model}\033[0m")
 
         # Model compilation
         if compile_image_encoder:
@@ -449,10 +486,11 @@ class SAM2Base(torch.nn.Module):
                     y_max, x_max = non_zero_indices.max(dim=0).values
                     high_res_bbox = [x_min.item(), y_min.item(), x_max.item(), y_max.item()]
                 if ious[0][best_iou_inds] > self.stable_ious_threshold:
-                    self.kf_mean, self.kf_covariance = self.kf.update(self.kf_mean, self.kf_covariance, self.kf.xyxy_to_xyah(high_res_bbox))
+                    self._kf_observe(high_res_bbox, ious[0][best_iou_inds], object_score_logits)
                     self.stable_frames += 1
                 else:
                     self.stable_frames = 0
+                    self.kf.observe_missing()
                 if sam_output_tokens.size(1) > 1:
                     sam_output_token = sam_output_tokens[batch_inds, best_iou_inds]
                 self.frame_cnt += 1
@@ -494,8 +532,9 @@ class SAM2Base(torch.nn.Module):
 
                 if ious[0][best_iou_inds] < self.stable_ious_threshold:
                     self.stable_frames = 0
+                    self.kf.observe_missing()
                 else:
-                    self.kf_mean, self.kf_covariance = self.kf.update(self.kf_mean, self.kf_covariance, self.kf.xyxy_to_xyah(high_res_multibboxes[best_iou_inds]))
+                    self._kf_observe(high_res_multibboxes[best_iou_inds], ious[0][best_iou_inds], object_score_logits)
         elif multimask_output and not self.samurai_mode:
             # take the best mask prediction (with the highest IoU estimation)
             best_iou_inds = torch.argmax(ious, dim=-1)
@@ -532,6 +571,38 @@ class SAM2Base(torch.nn.Module):
             ious[0][best_iou_inds],
             kf_ious[best_iou_inds] if kf_ious is not None else None,
         )
+
+    def _kf_observe(self, bbox_xyxy, mask_score, object_score_logits):
+        """Kalman correction with the *selected* mask's box.
+
+        For the non-adaptive models this is exactly the original call
+        ``self.kf.update(mean, cov, xyxy_to_xyah(bbox))``.  Adaptive models additionally receive
+        the selected mask's affinity score and object-score logit.  With
+        ``motion_skip_invalid_obs`` an empty mask ([0, 0, 0, 0]) is not used as an observation.
+        """
+        if self.motion_skip_invalid_obs and list(bbox_xyxy) == [0, 0, 0, 0]:
+            self.kf.observe_missing()
+            return
+        measurement = self.kf.xyxy_to_xyah(bbox_xyxy)
+        if self.kf.is_adaptive:
+            self.kf_mean, self.kf_covariance = self.kf.update(
+                self.kf_mean,
+                self.kf_covariance,
+                measurement,
+                mask_score=float(mask_score.reshape(-1)[0]),
+                object_score_logit=float(object_score_logits.reshape(-1)[0]),
+            )
+        else:
+            self.kf_mean, self.kf_covariance = self.kf.update(self.kf_mean, self.kf_covariance, measurement)
+
+    def reset_motion_state(self):
+        """Clear all per-video motion state (KF mean/cov, stable frames, adaptive state)."""
+        self.kf_mean = None
+        self.kf_covariance = None
+        self.stable_frames = 0
+        self.frame_cnt = 0
+        self.history = {}
+        self.kf.reset()
 
     def _use_mask_as_output(self, backbone_features, high_res_features, mask_inputs):
         """

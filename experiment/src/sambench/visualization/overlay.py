@@ -10,7 +10,9 @@ import cv2
 import numpy as np
 
 GT_COLOR = (0, 200, 0)
-MODEL_COLORS = {"sam2": (200, 90, 20), "samurai": (50, 50, 230)}   # blue, red
+MODEL_COLORS = {"sam2": (200, 90, 20), "samurai": (50, 50, 230),   # blue, red (BGR)
+                "samurai-ca": (143, 157, 42), "samurai-adaptive-cv": (59, 160, 233),
+                "samurai-adaptive-ca": (147, 76, 106)}
 KF_COLOR = (0, 215, 255)                                           # yellow
 CAND_COLOR = (200, 200, 200)
 SEL_COLOR = (255, 0, 255)
@@ -27,7 +29,8 @@ def _color(tag: str):
 
 
 def _short(tag: str) -> str:
-    return {"sam2": "SAM2.1", "samurai": "SAMURAI"}.get(tag.split("_")[0], tag)
+    return {"sam2": "SAM2.1", "samurai": "SAMURAI", "samurai-ca": "CA-SAMURAI",
+            "samurai-adaptive-cv": "A-SAMURAI", "samurai-adaptive-ca": "ACA-SAMURAI"}.get(tag.split("_")[0], tag)
 
 
 def draw_box_xywh(img, box, color, thick=2, label=None):

@@ -127,3 +127,19 @@ model:
   memory_bank_iou_threshold: 0.5
   memory_bank_obj_score_threshold: 0.0
   memory_bank_kf_score_threshold: 0.0
+  # Motion model (research/adaptive-motion-samurai). cv == original SAMURAI Kalman filter.
+  # Options: cv | ca | adaptive_cv | adaptive_ca   (CLI: ++model.motion_model=ca)
+  motion_model: cv
+  motion_dt: 1.0
+  # Constant-acceleration noise (ca / adaptive_ca); null -> defaults in sam2/utils/motion_models.py
+  motion_std_weight_acceleration: null   # default 1/1280 (x, y, h acceleration std per unit height)
+  motion_std_aspect_acceleration: null   # default 1.25e-6 (aspect-ratio acceleration std)
+  motion_acc_init_scale: null            # default 10.0 (initial / process std ratio)
+  motion_skip_invalid_obs: null          # null -> true for adaptive_* modes, false for cv / ca
+  # Adaptive noise (adaptive_cv / adaptive_ca); initial, untuned experiment values
+  adaptive_lambda_r: 4.0
+  adaptive_lambda_q: 1.0
+  adaptive_q_scale_max: 5.0
+  adaptive_q_ema_beta: 0.8
+  adaptive_confidence_threshold: 0.5
+  adaptive_nis_threshold: 9.4877

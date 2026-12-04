@@ -12,7 +12,10 @@ import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
 
 # colour-blind-safe pair; GT in overlays is green, here only model colours matter
-COLORS = {"sam2": "#1f5fbf", "samurai": "#d1342f"}
+COLORS = {"sam2": "#1f5fbf", "samurai": "#d1342f", "samurai-ca": "#2a9d8f",
+          "samurai-adaptive-cv": "#e9a03b", "samurai-adaptive-ca": "#6a4c93"}
+LABELS = {"sam2": "SAM 2.1", "samurai": "SAMURAI", "samurai-ca": "CA-SAMURAI",
+          "samurai-adaptive-cv": "Adaptive-SAMURAI", "samurai-adaptive-ca": "Adaptive CA-SAMURAI"}
 FALLBACK = ["#2a9d8f", "#e9c46a", "#6a4c93", "#8d99ae"]
 
 
@@ -22,7 +25,7 @@ def color_for(tag: str, i: int = 0) -> str:
 
 def label_for(tag: str) -> str:
     m, _, size = tag.partition("_")
-    return {"sam2": "SAM 2.1", "samurai": "SAMURAI"}.get(m, m) + " " + size.replace("_", "+").title()
+    return LABELS.get(m, m) + " " + size.replace("_", "+").title()
 
 
 def _wrap(text: str, width: int = 70) -> str:

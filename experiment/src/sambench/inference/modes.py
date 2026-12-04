@@ -30,13 +30,24 @@ SIZES: dict[str, tuple[str, str]] = {
 MODE_OVERRIDES: dict[str, list[str]] = {
     "samurai": ["++model.samurai_mode=true"],
     "sam2": ["++model.samurai_mode=false", "++model.min_obj_score_logits=0.0"],
+    # Motion-model variants (E2-E4); identical to "samurai" except for the motion model.
+    "samurai-ca": ["++model.samurai_mode=true", "++model.motion_model=ca"],
+    "samurai-adaptive-cv": ["++model.samurai_mode=true", "++model.motion_model=adaptive_cv"],
+    "samurai-adaptive-ca": ["++model.samurai_mode=true", "++model.motion_model=adaptive_ca"],
 }
+
+# model preset -> motion_model it must build (the "samurai" preset is the original cv filter)
+MOTION_OF_MODEL = {"samurai": "cv", "samurai-ca": "ca", "samurai-adaptive-cv": "adaptive_cv",
+                   "samurai-adaptive-ca": "adaptive_ca"}
 
 # What the *built* model must report, checked after construction (guards against a
 # silently ignored override).
 EXPECTED_FLAGS: dict[str, dict] = {
-    "samurai": {"samurai_mode": True},
+    "samurai": {"samurai_mode": True, "motion_model": "cv"},
     "sam2": {"samurai_mode": False, "min_obj_score_logits": 0.0},
+    "samurai-ca": {"samurai_mode": True, "motion_model": "ca"},
+    "samurai-adaptive-cv": {"samurai_mode": True, "motion_model": "adaptive_cv"},
+    "samurai-adaptive-ca": {"samurai_mode": True, "motion_model": "adaptive_ca"},
 }
 
 
@@ -78,7 +89,23 @@ HPARAM_NAMES = (
     "memory_bank_kf_score_threshold", "num_maskmem", "max_obj_ptrs_in_encoder",
     "memory_temporal_stride_for_eval", "max_cond_frames_in_attn", "multimask_output_in_sam",
     "fill_hole_area", "image_size",
+    "motion_model", "motion_dt", "motion_skip_invalid_obs",
+    # constructor-only motion hyper-parameters (readable from model.kf.params, see effective_hparams)
+    "motion_std_weight_acceleration", "motion_std_aspect_acceleration", "motion_acc_init_scale",
+    "adaptive_lambda_r", "adaptive_lambda_q", "adaptive_q_scale_max", "adaptive_q_ema_beta",
+    "adaptive_confidence_threshold", "adaptive_nis_threshold",
 )
+
+# HPARAM name -> key in ``model.kf.params`` (values that are not attributes of the model itself)
+_KF_PARAM_KEYS = {
+    "motion_std_weight_acceleration": "std_weight_acceleration",
+    "motion_std_aspect_acceleration": "std_aspect_acceleration",
+    "motion_acc_init_scale": "acc_init_scale",
+    "adaptive_lambda_r": "lambda_r", "adaptive_lambda_q": "lambda_q",
+    "adaptive_q_scale_max": "q_scale_max", "adaptive_q_ema_beta": "q_ema_beta",
+    "adaptive_confidence_threshold": "confidence_threshold",
+    "adaptive_nis_threshold": "nis_threshold",
+}
 
 
 def normalize_override(text: str) -> str:
@@ -104,11 +131,22 @@ def _parse_value(value: str):
     try:
         return int(value)
     except ValueError:
+        pass
+    try:
         return float(value)
+    except ValueError:
+        return value                      # e.g. motion_model=ca
+
+
+def _get_hparam(model, k):
+    if k in _KF_PARAM_KEYS:
+        params = getattr(getattr(model, "kf", None), "params", None)
+        return None if params is None else params.get(_KF_PARAM_KEYS[k])   # None for the cv filter
+    return getattr(model, k, None)
 
 
 def effective_hparams(model) -> dict:
-    return {k: getattr(model, k, None) for k in HPARAM_NAMES}
+    return {k: _get_hparam(model, k) for k in HPARAM_NAMES}
 
 
 def build_predictor(spec: ModelSpec, device: str = "cuda:0"):
@@ -125,7 +163,7 @@ def build_predictor(spec: ModelSpec, device: str = "cuda:0"):
         k, _, v = ov[len("++model."):].partition("=")
         expected[k] = _parse_value(v)
     for k, want in expected.items():
-        got = getattr(predictor, k)
+        got = _get_hparam(predictor, k)
         if got != want and not (isinstance(want, float) and abs(got - want) < 1e-9):
             raise RuntimeError(
                 f"{spec.tag}: expected model.{k}={want!r} but the built model has {got!r}")

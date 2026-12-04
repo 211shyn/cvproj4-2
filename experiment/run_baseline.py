@@ -25,7 +25,8 @@ DEFAULT_FOLDER_ID = "1d7JXDrDotWTjggFgjc9Ol84Oi1d-lPer"
 
 def parse_args(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--model", nargs="+", choices=["sam2", "samurai"], required=True,
+    ap.add_argument("--model", nargs="+", choices=["sam2", "samurai", "samurai-ca", "samurai-adaptive-cv",
+                                                   "samurai-adaptive-ca"], required=True,
                     help="one or more; baseline `sam2` is listed first in comparisons")
     ap.add_argument("--size", default="tiny", choices=["tiny", "small", "base_plus", "large"])
     ap.add_argument("--override", action="append", default=[], metavar="KEY=VALUE",

@@ -1,3 +1,4 @@
+import argparse
 import cv2
 import gc
 import numpy as np
@@ -31,8 +32,17 @@ testing_set = "data/LaSOT/testing_set.txt"
 with open(testing_set, 'r') as f:
     test_videos = f.readlines()
 
-exp_name = "samurai"
-model_name = "base_plus"
+# CLI (defaults reproduce the original hard-coded settings: samurai, base_plus, cv motion model)
+_parser = argparse.ArgumentParser()
+_parser.add_argument("--model_name", default="base_plus", choices=["tiny", "small", "base_plus", "large"])
+_parser.add_argument("--motion_model", default="cv", choices=["cv", "ca", "adaptive_cv", "adaptive_ca"],
+                     help="SAMURAI motion model (cv = original Kalman filter)")
+_parser.add_argument("--exp_name", default=None, help="default: samurai (cv) or samurai_<motion_model>")
+_parser.add_argument("--no_video", action="store_true", help="do not write visualisation videos")
+_args = _parser.parse_args()
+
+exp_name = _args.exp_name or ("samurai" if _args.motion_model == "cv" else f"samurai_{_args.motion_model}")
+model_name = _args.model_name
 
 checkpoint = f"sam2/checkpoints/sam2.1_hiera_{model_name}.pt"
 if model_name == "base_plus":
@@ -43,7 +53,7 @@ else:
 video_folder= "data/LaSOT"
 pred_folder = f"results/{exp_name}/{exp_name}_{model_name}"
 
-save_to_video = True
+save_to_video = not _args.no_video
 if save_to_video:
     vis_folder = f"visualization/{exp_name}/{model_name}"
     os.makedirs(vis_folder, exist_ok=True)
@@ -64,7 +74,8 @@ for vid, video in enumerate(test_videos):
 
     height, width = cv2.imread(osp.join(frame_folder, "00000001.jpg")).shape[:2]
 
-    predictor = build_sam2_video_predictor(model_cfg, checkpoint, device="cuda:0")
+    predictor = build_sam2_video_predictor(model_cfg, checkpoint, device="cuda:0",
+                                           hydra_overrides_extra=[f"++model.motion_model={_args.motion_model}"])
 
     predictions = []
 

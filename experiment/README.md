@@ -226,3 +226,18 @@ demo clip with a placeholder GT -- they test code paths, not accuracy. `PYTRACKI
 6. OTB100: `--dataset` is a single-choice flag; the loader/runner are dataset-agnostic enough to add one, but it is not implemented.
 7. Timing: one run per setting; no repeated-run averaging yet. Timings from the sanity run in the dev notes are not benchmark numbers.
 8. LaSOT attribute labels (partial occlusion / fast motion / camera motion) are not integrated.
+
+## Motion-model ablation (branch `research/adaptive-motion-samurai`)
+
+Extra `--model` presets: `samurai-ca`, `samurai-adaptive-cv`, `samurai-adaptive-ca` (= `samurai` + `++model.motion_model=...`;
+the built model is checked for the requested `motion_model`). Motion hyper-parameters are accepted by `--override`
+(e.g. `--override adaptive_lambda_r=2.0 --tag-suffix=-lr2`). `--debug` additionally logs the adaptive filter's
+confidence / r_scale / NIS / q_scale per frame.
+
+* `scripts/run_motion_ablation.sh` -- equivalence check of `cv` against `results/full_tiny`, full runs, FPS timing run, report.
+* `scripts/motion_ablation_report.py` -- comparison.csv/json, attribute_comparison.csv (official LaSOT attribute labels from
+  `/4T_2/GB_datasets/LaSOT_Evaluation_Toolkit/annos/att`), figures/01-10, experiment_config.yaml, environment.json, report.md.
+* `scripts/synthetic_motion_eval.py` -- CPU synthetic scenarios.
+* Tests: `tests/test_motion_models.py` (filters), `tests/test_motion_integration.py` (Hydra config -> model wiring).
+
+See `../docs/motion_models.md` and `../docs/baseline_analysis.md`.

@@ -104,6 +104,48 @@ python scripts/demo.py --video_path <your_video.mp4> --txt_path <path_to_first_f
 python scripts/demo.py --video_path <your_frame_directory> --txt_path <path_to_first_frame_bbox.txt>
 ```
 
+## Motion Models (research/adaptive-motion-samurai)
+
+This branch adds a selectable motion model for SAMURAI's motion-aware mask selection. Everything else
+(SAM 2.1 weights, mask decoder, memory attention/encoder, mask/memory selection rules and thresholds) is
+unchanged, and **`cv` (the default) is the original SAMURAI Kalman filter, bit for bit**.
+
+| `motion_model` | model | adaptive noise |
+|---|---|---|
+| `cv` (default) | constant-velocity KF (original) | no |
+| `ca` | constant-acceleration KF (12-D state) | no |
+| `adaptive_cv` | constant-velocity KF | confidence-aware R + NIS-driven Q |
+| `adaptive_ca` | constant-acceleration KF | confidence-aware R + NIS-driven Q |
+
+Details and default-value rationale: [docs/motion_models.md](docs/motion_models.md); analysis of the original
+code: [docs/baseline_analysis.md](docs/baseline_analysis.md).
+
+Select it in the YAML (`sam2/sam2/configs/samurai/sam2.1_hiera_{t,s,b+,l}.yaml`, key `motion_model`), as a Hydra
+override (`++model.motion_model=ca`), or on the command line (one GPU; the motion-ablation runs used physical GPU 3):
+
+```bash
+CUDA_VISIBLE_DEVICES=3 python scripts/main_inference.py --model_name base_plus --motion_model adaptive_ca
+CUDA_VISIBLE_DEVICES=3 python scripts/main_inference_chunk.py --model_name large --motion_model ca
+CUDA_VISIBLE_DEVICES=3 python scripts/demo.py --video_path <video> --txt_path <first_box.txt> --motion_model ca
+```
+
+`python scripts/main_inference.py` without arguments behaves as before (SAMURAI, Base+, cv); other motion models
+write to `results/samurai_<motion_model>/...` so nothing is overwritten.
+
+Ablation on LaSOT with the evaluation harness in `experiment/` (E0 SAM 2.1, E1 SAMURAI, E2 CA, E3 adaptive CV,
+E4 adaptive CA):
+
+```bash
+cd experiment
+CUDA_VISIBLE_DEVICES=3 python run_baseline.py --model samurai-ca samurai-adaptive-cv samurai-adaptive-ca \
+    --size tiny --data-root /4T_2/GB_datasets/LaSOT --results-root results/motion_ablation --run-id motion_tiny \
+    --debug --no-analysis --no-videos
+python scripts/motion_ablation_report.py --run-dir results/motion_ablation/motion_tiny --reference-run results/full_tiny
+bash scripts/run_motion_ablation.sh {equiv|full <model>|timing|report}     # step-by-step wrapper
+```
+
+Tests (CPU): `cd experiment && CUDA_VISIBLE_DEVICES="" python -m pytest tests/test_motion_models.py tests/test_motion_integration.py`.
+
 ## FAQs
 **Question 1:** Does SAMURAI need training? [issue 34](https://github.com/yangchris11/samurai/issues/34)
 
