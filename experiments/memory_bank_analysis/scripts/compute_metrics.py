@@ -18,7 +18,8 @@ sys.path.insert(0, EXP)
 from utils.metrics import bootstrap_ci, paired_test, drift_curves, cosine_distance  # noqa
 
 FEATURES = ["maskmem_gap", "maskmem_mgap", "obj_ptr"]
-PAIRS = [("sam2", "samurai"), ("sam2", "samurai_motion_only"), ("samurai_motion_only", "samurai")]
+PAIRS = [("sam2", "samurai"), ("sam2", "samurai_motion_only"), ("samurai_motion_only", "samurai"),
+         ("sam2", "sam2_objthr_m1"), ("sam2_objthr_m1", "samurai_motion_only")]
 OBJ = ["model_name", "dataset_name", "video_name", "object_id"]
 
 
@@ -127,6 +128,29 @@ def main():
         for k, v in paired_by_video(g, "contamination_rate").items():
             res["contamination_paired_video_level"][f"{stype}|{sname}|thr{thr}|{k}"] = v
 
+    # =========================================================== 2b. contamination persistence
+    # how long a low-quality (GT IoU < thr) memory keeps being used once it is in the bank:
+    # number of queries that selected it, and its max temporal distance when used.
+    per = []
+    selnc = S[S.sel_type_spatial & ~S.is_conditioning_frame.astype(bool) & S.memory_gt_present]
+    for thr in L["contamination_sensitivity"]:
+        low = selnc[selnc.memory_ground_truth_iou < thr]
+        hi = selnc[selnc.memory_ground_truth_iou >= thr]
+        for (m, ds), d in low.groupby(["model_name", "dataset_name"]):
+            g = d.groupby(["video_name", "object_id", "memory_frame_index"]).agg(n_uses=("query_frame_index", "size"),
+                                                                                max_age=("temporal_distance", "max"))
+            h = hi[(hi.model_name == m) & (hi.dataset_name == ds)].groupby(
+                ["video_name", "object_id", "memory_frame_index"]).agg(n_uses=("query_frame_index", "size"))
+            pv = g.groupby("video_name").n_uses.mean()
+            per.append({"model_name": m, "dataset_name": ds, "threshold": thr,
+                        "n_unique_low_quality_memories_used": len(g),
+                        "mean_uses_per_low_quality_memory": float(g.n_uses.mean()),
+                        "max_uses_per_low_quality_memory": int(g.n_uses.max()),
+                        "frac_low_quality_used_beyond_6_frames": float((g.max_age > 6).mean()),
+                        "mean_uses_per_good_memory": float(h.n_uses.mean()) if len(h) else np.nan,
+                        "video_mean_uses_low_quality": float(pv.mean()), "n_videos": int(len(pv))})
+    pd.DataFrame(per).to_csv(os.path.join(M, "contamination_persistence.csv"), index=False)
+
     # =========================================================== 3. selection quality gain
     # per query: mean IoU(selected evaluable) - mean IoU(candidate evaluable); averaged per video
     gains = []
@@ -198,6 +222,7 @@ def main():
     for k in FEATURES:
         X, valid = feats[k]["l2"], feats[k]["valid"]
         ref = np.full(len(F), np.nan)
+        ref1 = np.full(len(F), np.nan)
         step = np.full(len(F), np.nan)
         for key, g in F.groupby(OBJ):
             g = g.sort_values("frame_index")
@@ -205,7 +230,12 @@ def main():
             dc = drift_curves(X[r], valid[r])
             ref[r] = dc["reference"]
             step[r] = dc["stepwise"]
+            # alternative reference: first valid *tracked* (non-conditioning) frame. The conditioning
+            # frame's memory/pointer comes from the mask-input path and can sit far from tracked frames.
+            nc_ = ~g["is_conditioning_frame"].astype(bool).values
+            ref1[r] = drift_curves(X[r], valid[r] & nc_)["reference"]
         F[f"ref_drift_{k}"] = ref
+        F[f"ref1_drift_{k}"] = ref1
         F[f"step_drift_{k}"] = step
     # selected-memory drift: mean cosine distance (selected non-cond spatial memories -> object's reference)
     rowmap = pd.Series(F["_row"].values, index=F["feature_id"]).to_dict()
@@ -218,7 +248,7 @@ def main():
     F = F.merge(smd, on=OBJ + ["frame_index"], how="left")
     keep = OBJ + ["frame_index", "ground_truth_iou", "gt_present", "is_conditioning_frame", "tracking_state",
                   "occlusion_proxy_label", "occlusion_phase_proxy"] + \
-        [c for c in F.columns if c.startswith(("ref_drift_", "step_drift_", "selected_memory_drift_"))]
+        [c for c in F.columns if c.startswith(("ref_drift_", "ref1_drift_", "step_drift_", "selected_memory_drift_"))]
     F[keep].to_csv(os.path.join(M, "drift_per_frame.csv.gz"), index=False)
 
     from sklearn.metrics import silhouette_score
@@ -253,6 +283,7 @@ def main():
             fm_rows.append({"model_name": m, "dataset_name": ds, "feature_type": k, "n_vectors": len(r),
                             "reference_cosine_similarity": float(1 - g.loc[nc, f"ref_drift_{k}"].mean()),
                             "reference_drift": float(g.loc[nc, f"ref_drift_{k}"].mean()),
+                            "reference_drift_first_tracked_frame": float(g.loc[nc, f"ref1_drift_{k}"].mean()),
                             "stepwise_drift": float(g[f"step_drift_{k}"].mean()),
                             "selected_memory_drift": float(g[f"selected_memory_drift_{k}"].mean()),
                             "intra_object_distance": float(np.mean(intra)) if intra else np.nan,
@@ -263,7 +294,7 @@ def main():
     # video-level paired drift comparisons
     res["drift_paired_video_level"] = {}
     for k in FEATURES:
-        for metric in ["ref_drift", "step_drift", "selected_memory_drift"]:
+        for metric in ["ref_drift", "ref1_drift", "step_drift", "selected_memory_drift"]:
             col = f"{metric}_{k}"
             d = F[~F.is_conditioning_frame.astype(bool)]
             for kk, v in paired_by_video(d, col).items():
@@ -274,7 +305,7 @@ def main():
     Fe = F[F.gt_present.astype(bool) & ~F.is_conditioning_frame.astype(bool)]
     for k in FEATURES:
         for (m, ds), g in Fe.groupby(["model_name", "dataset_name"]):
-            for metric in ["ref_drift", "step_drift", "selected_memory_drift"]:
+            for metric in ["ref_drift", "ref1_drift", "step_drift", "selected_memory_drift"]:
                 c = corr(g[f"{metric}_{k}"], g["ground_truth_iou"])
                 per_obj = []
                 for _, go in g.groupby(OBJ):

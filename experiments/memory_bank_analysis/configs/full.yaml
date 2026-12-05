@@ -15,6 +15,11 @@ model:
       overrides: ["++model.samurai_mode=false", "++model.min_obj_score_logits=0.0"]
       memory_selection_override: null
       selection_kind: sam2
+    sam2_objthr_m1:              # control: SAM 2.1 rules + SAMURAI's object-presence threshold (-1)
+      config: samurai_config     #   isolates min_obj_score_logits from the Kalman mask selection
+      overrides: ["++model.samurai_mode=false"]
+      memory_selection_override: null
+      selection_kind: sam2
     samurai:                     # original SAMURAI (KF mask selection + motion-aware memory selection)
       config: samurai_config
       overrides: []
@@ -32,9 +37,11 @@ datasets:
     img_sub: JPEGImages/480p
     ann_sub: Annotations/480p
     split_file: /4T_2/GB_datasets/DAVIS2017/DAVIS/ImageSets/2017/val.txt
+    case_study_videos_file: experiments/memory_bank_analysis/configs/pilot_videos_davis2017.txt
     videos_file: null   # full DAVIS-2017 val split (30 videos)
   mose:
     root: /4T_2/GB_datasets/MOSE/train
+    case_study_videos_file: experiments/memory_bank_analysis/configs/pilot_videos_mose.txt
     img_sub: JPEGImages
     ann_sub: Annotations
     split_file: null

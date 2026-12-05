@@ -22,9 +22,10 @@ sys.path.insert(0, EXP)
 from utils.metrics import bootstrap_ci  # noqa: E402
 
 # Okabe-Ito (colour-blind safe); model colours are fixed everywhere
-MODEL_COLORS = {"sam2": "#0072B2", "samurai": "#D55E00", "samurai_motion_only": "#009E73"}
-MODEL_LABEL = {"sam2": "SAM 2.1", "samurai": "SAMURAI", "samurai_motion_only": "SAMURAI motion-only"}
-MODEL_MARK = {"sam2": "o", "samurai": "^", "samurai_motion_only": "s"}
+MODEL_COLORS = {"sam2": "#0072B2", "sam2_objthr_m1": "#CC79A7", "samurai_motion_only": "#009E73", "samurai": "#D55E00"}
+MODEL_LABEL = {"sam2": "SAM 2.1", "sam2_objthr_m1": "SAM 2.1 + obj-thr -1", "samurai": "SAMURAI",
+               "samurai_motion_only": "SAMURAI motion-only"}
+MODEL_MARK = {"sam2": "o", "sam2_objthr_m1": "v", "samurai": "^", "samurai_motion_only": "s"}
 STATE_COLORS = {"normal_tracking": "#BBBBBB", "tracking_failure": "#E69F00", "partial_recovery": "#F0E442",
                 "tracking_recovery": "#56B4E9", "gt_absent": "#CC79A7"}
 PHASE_COLORS = {"normal": "#BBBBBB", "before_occlusion": "#56B4E9", "during_occlusion": "#E69F00",
@@ -591,7 +592,7 @@ def fig13(root, out):
             if "J&F" in lab:
                 lo = d.groupby("model_name").v.mean().min()
                 ax.set_ylim(max(0, lo - 0.1), 1)
-    fig.suptitle("Ablation: SAM 2.1 (no motion, no memory selection) / SAMURAI motion-only (KF mask selection) / SAMURAI (KF + motion-aware memory selection); "
+    fig.suptitle("Ablation: SAM 2.1 → + SAMURAI obj-score threshold (−1) → + Kalman mask selection (= SAMURAI motion-only) → + motion-aware memory selection (= SAMURAI); "
                  "error bars = 95% bootstrap CI over videos", y=1.01, fontsize=9)
     fig.tight_layout()
     savefig(fig, out, "13_ablation_comparison")
@@ -622,6 +623,31 @@ def fig_sensitivity(root, F, out, ds, ft):
     savefig(fig, out, f"S1_tsne_sensitivity_{ds}_{ft}")
 
 
+def fig10b(root, out, S, thr=0.3):
+    """How many queries re-use each low-quality memory (GT IoU < thr), per model."""
+    d = S[S.is_selected.astype(bool) & ~S.is_conditioning_frame.astype(bool) & S.memory_gt_present.astype(bool)]
+    d = d[d.memory_ground_truth_iou < thr]
+    dss = sorted(d.dataset_name.unique())
+    fig, axs = plt.subplots(1, len(dss), figsize=(5.2 * len(dss), 3.6), squeeze=False)
+    for ax, ds in zip(axs[0], dss):
+        g = d[d.dataset_name == ds]
+        mx = 1
+        for m in models_in(g):
+            u = g[g.model_name == m].groupby(["video_name", "object_id", "memory_frame_index"]).size()
+            if len(u) == 0:
+                continue
+            mx = max(mx, u.max())
+            vals, cnt = np.unique(u.values, return_counts=True)
+            ax.step(vals, 1 - np.cumsum(cnt) / cnt.sum() + cnt / cnt.sum(), where="post", c=MODEL_COLORS[m], lw=1.8,
+                    label=f"{MODEL_LABEL[m]} (n={len(u)}, max={u.max()})")
+        ax.axvline(6, c="#777777", ls=":", lw=1)
+        ax.set_yscale("log"); ax.set_xlabel("number of queries re-using the memory"); ax.set_ylabel("fraction of low-quality memories ≥ x")
+        ax.set_title(f"{DS_LABEL.get(ds, ds)}: persistence of memories with GT IoU<{thr}")
+        ax.legend(frameon=False, fontsize=7)
+    fig.tight_layout()
+    savefig(fig, out, "10b_low_quality_memory_persistence")
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--config", required=True)
@@ -637,7 +663,7 @@ def main():
     jobs = []
     for ds in sorted(F.dataset_name.unique()):
         dcfg = cfg["datasets"][ds]
-        vf = (dcfg.get("videos_file") or "").replace("_full.txt", ".txt")
+        vf = dcfg.get("case_study_videos_file") or ""
         pref = [l.strip() for l in open(vf)] if vf and os.path.exists(vf) else sorted(F[F.dataset_name == ds].video_name.astype(str).unique())[:5]
         jobs += [(f"01_{ds}", lambda ds=ds, pref=pref: fig01(root, F, S, out, ds, pref))]
         for ft in ["maskmem_gap", "maskmem_mgap", "obj_ptr"]:
@@ -655,7 +681,7 @@ def main():
                  (f"07s_{ds}", lambda ds=ds: fig07(root, F, S, out, ds, "maskmem_gap", "sam2")),
                  (f"08_{ds}", lambda ds=ds, pref=pref: fig08(root, F, out, ds, pref)),
                  (f"12_{ds}", lambda ds=ds, pref=pref, dcfg=dcfg: fig12(root, F, out, ds, dcfg, pref))]
-    jobs += [("09", lambda: fig09(root, out, S)), ("10", lambda: fig10(root, out)), ("11", lambda: fig11(root, out, F)),
+    jobs += [("09", lambda: fig09(root, out, S)), ("10", lambda: fig10(root, out)), ("10b", lambda: fig10b(root, out, S)), ("11", lambda: fig11(root, out, F)),
              ("13", lambda: fig13(root, out))]
     for name, fn in jobs:
         try:

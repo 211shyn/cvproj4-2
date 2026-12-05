@@ -4,3 +4,7 @@ results/*/embeddings/
 results/*/predictions/
 results/*/metadata/
 __pycache__/
+# kept on disk only (size)
+results/*/figures/*.pdf
+results/*/metrics/drift_per_frame.csv.gz
+results/*/metrics/selected_vs_nonselected_pairs_sample.csv.gz

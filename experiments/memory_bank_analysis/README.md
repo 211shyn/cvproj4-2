@@ -32,6 +32,7 @@ results/{smoke,pilot,full}/{features,metadata,embeddings,figures,metrics,predict
 | name | config | mask selection | memory selection |
 |---|---|---|---|
 | `sam2` | `sam2.1/sam2.1_hiera_b+` + `samurai_mode=false`, `min_obj_score_logits=0` | argmax predicted IoU | last 6 frames + cond. frame |
+| `sam2_objthr_m1` (control) | `samurai/sam2.1_hiera_b+` + `samurai_mode=false` (keeps threshold −1) | argmax predicted IoU | SAM 2 rule |
 | `samurai_motion_only` | `samurai/sam2.1_hiera_b+` + memory rule switched to SAM 2 | Kalman-weighted (SAMURAI) | last 6 frames + cond. frame (SAM 2) |
 | `samurai` | `samurai/sam2.1_hiera_b+` (unchanged) | Kalman-weighted | motion-aware filter (aff. > 0.5, obj > 0, KF-IoU > 0) + forced t-1 |
 
@@ -85,3 +86,30 @@ and a failure in one video is logged and skipped. Re-running the same command re
   training sets (MOSE train possibly among them; not verified here), so absolute MOSE numbers may be
   optimistic. Both models share that checkpoint, so the comparison stays fair.
   The 190,765 macOS `._*` files inside the archive were deleted because they break SAM 2's frame loader.
+
+## Deliverables (results/full unless noted)
+| # | Item | Location |
+|---|---|---|
+| 1-2 | code, configs | `scripts/`, `utils/`, `tests/`, `configs/` |
+| 3 | memory features (raw + L2, validity) | `features/consolidated_{maskmem_gap,maskmem_mgap,obj_ptr}.npz`, per run `features/<model>/<ds>/<video>/features_raw.npz` |
+| 4 | frame-level metadata | `metadata/frames_all.csv.gz` (+ per run `frames.csv.gz`), `metadata/feature_index_all.csv.gz` |
+| 5 | memory-selection metadata (query-memory) | `metadata/selection_all.csv.gz` (5.1 M rows) |
+| 6 | t-SNE embeddings | `embeddings/*.npz` + `.json` (main, 72 sensitivity runs, per-video) |
+| 7 | figures | `figures/*.png` (300 dpi) + `.pdf`; `figure_status.json` |
+| 8 | metrics | `metrics/*.csv`, `summary_stats.json`, `score_correlation_matrix.json` |
+| 9 | logs | `logs/` (`run_info*.json`: git, versions, GPU, config) |
+| 10-11 | README, report | this file, [`report.md`](report.md) |
+| 12 | changed files | everything under `experiments/memory_bank_analysis/` is new; **no existing file changed** |
+| 13 | commands | §Running above, report §16 |
+
+The large outputs (`features/`, `metadata/`, `embeddings/`, `predictions/`) are git-ignored and stay on disk
+(~1 GB). Figures, metrics, and logs are committed.
+
+## Not done / limitations
+* MOSE **valid** cannot be evaluated: it has no public per-frame GT. The full MOSE run is a 150-video seeded
+  sample of **train**, not all 1,507 train videos. Extending it is just a longer video list, since resume is
+  supported.
+* Only one checkpoint size (Base+) and only mask prompts. Box prompts (SAMURAI's VOT setting) are not run.
+* Occlusion uses GT-area **proxy** labels; no true occlusion annotation exists for these datasets.
+* Spatial (64×64) memory maps are not saved by default, so no spatial analysis was done.
+* Nothing was uploaded to Google Drive; that waits for the user's go-ahead.

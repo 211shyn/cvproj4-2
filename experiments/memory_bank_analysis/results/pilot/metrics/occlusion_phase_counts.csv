@@ -1,7 +1,9 @@
 model_name,dataset_name,after_occlusion,before_occlusion,during_occlusion,normal
 sam2,davis2017,32,24,45,774
-sam2,mose,79,78,237,1004
+sam2,mose,79,78,237,1147
+sam2_objthr_m1,davis2017,32,24,45,774
+sam2_objthr_m1,mose,79,78,237,1147
 samurai,davis2017,32,24,45,774
-samurai,mose,5,18,138,157
+samurai,mose,79,78,237,1147
 samurai_motion_only,davis2017,32,24,45,774
-samurai_motion_only,mose,5,18,138,157
+samurai_motion_only,mose,79,78,237,1147

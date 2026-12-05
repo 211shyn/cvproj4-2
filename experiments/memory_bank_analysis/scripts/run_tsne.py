@@ -123,8 +123,7 @@ def main():
                     vids = []
                     for dk, dcfg in cfg["datasets"].items():
                         if dk == ds:
-                            vf = dcfg.get("videos_file") or ""
-                            vf = vf.replace("_full.txt", ".txt")  # case-study videos = the pilot lists
+                            vf = dcfg.get("case_study_videos_file") or ""  # case-study videos = the pilot lists
                             if vf and os.path.exists(vf):
                                 vids = [l.strip() for l in open(vf) if l.strip()]
                 for v in vids:
