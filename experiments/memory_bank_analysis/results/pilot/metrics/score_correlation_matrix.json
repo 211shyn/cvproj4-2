@@ -1,0 +1,482 @@
+{
+ "sam2|davis2017": {
+  "pearson": {
+   "mask_affinity_score": {
+    "mask_affinity_score": 1.0,
+    "object_score": 0.8616,
+    "motion_score": NaN,
+    "ground_truth_iou": 0.9172
+   },
+   "object_score": {
+    "mask_affinity_score": 0.8616,
+    "object_score": 1.0,
+    "motion_score": NaN,
+    "ground_truth_iou": 0.8342
+   },
+   "motion_score": {
+    "mask_affinity_score": NaN,
+    "object_score": NaN,
+    "motion_score": NaN,
+    "ground_truth_iou": NaN
+   },
+   "ground_truth_iou": {
+    "mask_affinity_score": 0.9172,
+    "object_score": 0.8342,
+    "motion_score": NaN,
+    "ground_truth_iou": 1.0
+   }
+  },
+  "spearman": {
+   "mask_affinity_score": {
+    "mask_affinity_score": 1.0,
+    "object_score": 0.5782,
+    "motion_score": NaN,
+    "ground_truth_iou": 0.8188
+   },
+   "object_score": {
+    "mask_affinity_score": 0.5782,
+    "object_score": 1.0,
+    "motion_score": NaN,
+    "ground_truth_iou": 0.5553
+   },
+   "motion_score": {
+    "mask_affinity_score": NaN,
+    "object_score": NaN,
+    "motion_score": NaN,
+    "ground_truth_iou": NaN
+   },
+   "ground_truth_iou": {
+    "mask_affinity_score": 0.8188,
+    "object_score": 0.5553,
+    "motion_score": NaN,
+    "ground_truth_iou": 1.0
+   }
+  },
+  "n_pairwise": {
+   "mask_affinity_score": {
+    "mask_affinity_score": 848,
+    "object_score": 848,
+    "motion_score": 0,
+    "ground_truth_iou": 848
+   },
+   "object_score": {
+    "mask_affinity_score": 848,
+    "object_score": 848,
+    "motion_score": 0,
+    "ground_truth_iou": 848
+   },
+   "motion_score": {
+    "mask_affinity_score": 0,
+    "object_score": 0,
+    "motion_score": 0,
+    "ground_truth_iou": 0
+   },
+   "ground_truth_iou": {
+    "mask_affinity_score": 848,
+    "object_score": 848,
+    "motion_score": 0,
+    "ground_truth_iou": 848
+   }
+  }
+ },
+ "sam2|mose": {
+  "pearson": {
+   "mask_affinity_score": {
+    "mask_affinity_score": 1.0,
+    "object_score": 0.6108,
+    "motion_score": NaN,
+    "ground_truth_iou": 0.3951
+   },
+   "object_score": {
+    "mask_affinity_score": 0.6108,
+    "object_score": 1.0,
+    "motion_score": NaN,
+    "ground_truth_iou": 0.4994
+   },
+   "motion_score": {
+    "mask_affinity_score": NaN,
+    "object_score": NaN,
+    "motion_score": NaN,
+    "ground_truth_iou": NaN
+   },
+   "ground_truth_iou": {
+    "mask_affinity_score": 0.3951,
+    "object_score": 0.4994,
+    "motion_score": NaN,
+    "ground_truth_iou": 1.0
+   }
+  },
+  "spearman": {
+   "mask_affinity_score": {
+    "mask_affinity_score": 1.0,
+    "object_score": 0.2622,
+    "motion_score": NaN,
+    "ground_truth_iou": 0.6684
+   },
+   "object_score": {
+    "mask_affinity_score": 0.2622,
+    "object_score": 1.0,
+    "motion_score": NaN,
+    "ground_truth_iou": 0.3849
+   },
+   "motion_score": {
+    "mask_affinity_score": NaN,
+    "object_score": NaN,
+    "motion_score": NaN,
+    "ground_truth_iou": NaN
+   },
+   "ground_truth_iou": {
+    "mask_affinity_score": 0.6684,
+    "object_score": 0.3849,
+    "motion_score": NaN,
+    "ground_truth_iou": 1.0
+   }
+  },
+  "n_pairwise": {
+   "mask_affinity_score": {
+    "mask_affinity_score": 1368,
+    "object_score": 1368,
+    "motion_score": 0,
+    "ground_truth_iou": 1368
+   },
+   "object_score": {
+    "mask_affinity_score": 1368,
+    "object_score": 1368,
+    "motion_score": 0,
+    "ground_truth_iou": 1368
+   },
+   "motion_score": {
+    "mask_affinity_score": 0,
+    "object_score": 0,
+    "motion_score": 0,
+    "ground_truth_iou": 0
+   },
+   "ground_truth_iou": {
+    "mask_affinity_score": 1368,
+    "object_score": 1368,
+    "motion_score": 0,
+    "ground_truth_iou": 1368
+   }
+  }
+ },
+ "samurai|davis2017": {
+  "pearson": {
+   "mask_affinity_score": {
+    "mask_affinity_score": 1.0,
+    "object_score": 0.7824,
+    "motion_score": 0.2622,
+    "ground_truth_iou": 0.7767
+   },
+   "object_score": {
+    "mask_affinity_score": 0.7824,
+    "object_score": 1.0,
+    "motion_score": 0.695,
+    "ground_truth_iou": 0.7945
+   },
+   "motion_score": {
+    "mask_affinity_score": 0.2622,
+    "object_score": 0.695,
+    "motion_score": 1.0,
+    "ground_truth_iou": 0.474
+   },
+   "ground_truth_iou": {
+    "mask_affinity_score": 0.7767,
+    "object_score": 0.7945,
+    "motion_score": 0.474,
+    "ground_truth_iou": 1.0
+   }
+  },
+  "spearman": {
+   "mask_affinity_score": {
+    "mask_affinity_score": 1.0,
+    "object_score": 0.5853,
+    "motion_score": 0.3231,
+    "ground_truth_iou": 0.8131
+   },
+   "object_score": {
+    "mask_affinity_score": 0.5853,
+    "object_score": 1.0,
+    "motion_score": 0.6194,
+    "ground_truth_iou": 0.5529
+   },
+   "motion_score": {
+    "mask_affinity_score": 0.3231,
+    "object_score": 0.6194,
+    "motion_score": 1.0,
+    "ground_truth_iou": 0.2613
+   },
+   "ground_truth_iou": {
+    "mask_affinity_score": 0.8131,
+    "object_score": 0.5529,
+    "motion_score": 0.2613,
+    "ground_truth_iou": 1.0
+   }
+  },
+  "n_pairwise": {
+   "mask_affinity_score": {
+    "mask_affinity_score": 848,
+    "object_score": 848,
+    "motion_score": 561,
+    "ground_truth_iou": 848
+   },
+   "object_score": {
+    "mask_affinity_score": 848,
+    "object_score": 848,
+    "motion_score": 561,
+    "ground_truth_iou": 848
+   },
+   "motion_score": {
+    "mask_affinity_score": 561,
+    "object_score": 561,
+    "motion_score": 561,
+    "ground_truth_iou": 561
+   },
+   "ground_truth_iou": {
+    "mask_affinity_score": 848,
+    "object_score": 848,
+    "motion_score": 561,
+    "ground_truth_iou": 848
+   }
+  }
+ },
+ "samurai|mose": {
+  "pearson": {
+   "mask_affinity_score": {
+    "mask_affinity_score": 1.0,
+    "object_score": 0.6274,
+    "motion_score": 0.3073,
+    "ground_truth_iou": 0.4572
+   },
+   "object_score": {
+    "mask_affinity_score": 0.6274,
+    "object_score": 1.0,
+    "motion_score": 0.5081,
+    "ground_truth_iou": 0.5491
+   },
+   "motion_score": {
+    "mask_affinity_score": 0.3073,
+    "object_score": 0.5081,
+    "motion_score": 1.0,
+    "ground_truth_iou": 0.431
+   },
+   "ground_truth_iou": {
+    "mask_affinity_score": 0.4572,
+    "object_score": 0.5491,
+    "motion_score": 0.431,
+    "ground_truth_iou": 1.0
+   }
+  },
+  "spearman": {
+   "mask_affinity_score": {
+    "mask_affinity_score": 1.0,
+    "object_score": 0.2568,
+    "motion_score": 0.1345,
+    "ground_truth_iou": 0.6864
+   },
+   "object_score": {
+    "mask_affinity_score": 0.2568,
+    "object_score": 1.0,
+    "motion_score": 0.5599,
+    "ground_truth_iou": 0.4069
+   },
+   "motion_score": {
+    "mask_affinity_score": 0.1345,
+    "object_score": 0.5599,
+    "motion_score": 1.0,
+    "ground_truth_iou": 0.2861
+   },
+   "ground_truth_iou": {
+    "mask_affinity_score": 0.6864,
+    "object_score": 0.4069,
+    "motion_score": 0.2861,
+    "ground_truth_iou": 1.0
+   }
+  },
+  "n_pairwise": {
+   "mask_affinity_score": {
+    "mask_affinity_score": 1368,
+    "object_score": 1368,
+    "motion_score": 1077,
+    "ground_truth_iou": 1368
+   },
+   "object_score": {
+    "mask_affinity_score": 1368,
+    "object_score": 1368,
+    "motion_score": 1077,
+    "ground_truth_iou": 1368
+   },
+   "motion_score": {
+    "mask_affinity_score": 1077,
+    "object_score": 1077,
+    "motion_score": 1077,
+    "ground_truth_iou": 1077
+   },
+   "ground_truth_iou": {
+    "mask_affinity_score": 1368,
+    "object_score": 1368,
+    "motion_score": 1077,
+    "ground_truth_iou": 1368
+   }
+  }
+ },
+ "samurai_motion_only|davis2017": {
+  "pearson": {
+   "mask_affinity_score": {
+    "mask_affinity_score": 1.0,
+    "object_score": 0.8099,
+    "motion_score": 0.2377,
+    "ground_truth_iou": 0.8787
+   },
+   "object_score": {
+    "mask_affinity_score": 0.8099,
+    "object_score": 1.0,
+    "motion_score": 0.6357,
+    "ground_truth_iou": 0.7675
+   },
+   "motion_score": {
+    "mask_affinity_score": 0.2377,
+    "object_score": 0.6357,
+    "motion_score": 1.0,
+    "ground_truth_iou": 0.234
+   },
+   "ground_truth_iou": {
+    "mask_affinity_score": 0.8787,
+    "object_score": 0.7675,
+    "motion_score": 0.234,
+    "ground_truth_iou": 1.0
+   }
+  },
+  "spearman": {
+   "mask_affinity_score": {
+    "mask_affinity_score": 1.0,
+    "object_score": 0.5899,
+    "motion_score": 0.3274,
+    "ground_truth_iou": 0.8167
+   },
+   "object_score": {
+    "mask_affinity_score": 0.5899,
+    "object_score": 1.0,
+    "motion_score": 0.6194,
+    "ground_truth_iou": 0.543
+   },
+   "motion_score": {
+    "mask_affinity_score": 0.3274,
+    "object_score": 0.6194,
+    "motion_score": 1.0,
+    "ground_truth_iou": 0.2518
+   },
+   "ground_truth_iou": {
+    "mask_affinity_score": 0.8167,
+    "object_score": 0.543,
+    "motion_score": 0.2518,
+    "ground_truth_iou": 1.0
+   }
+  },
+  "n_pairwise": {
+   "mask_affinity_score": {
+    "mask_affinity_score": 848,
+    "object_score": 848,
+    "motion_score": 564,
+    "ground_truth_iou": 848
+   },
+   "object_score": {
+    "mask_affinity_score": 848,
+    "object_score": 848,
+    "motion_score": 564,
+    "ground_truth_iou": 848
+   },
+   "motion_score": {
+    "mask_affinity_score": 564,
+    "object_score": 564,
+    "motion_score": 564,
+    "ground_truth_iou": 564
+   },
+   "ground_truth_iou": {
+    "mask_affinity_score": 848,
+    "object_score": 848,
+    "motion_score": 564,
+    "ground_truth_iou": 848
+   }
+  }
+ },
+ "samurai_motion_only|mose": {
+  "pearson": {
+   "mask_affinity_score": {
+    "mask_affinity_score": 1.0,
+    "object_score": 0.6277,
+    "motion_score": 0.283,
+    "ground_truth_iou": 0.4142
+   },
+   "object_score": {
+    "mask_affinity_score": 0.6277,
+    "object_score": 1.0,
+    "motion_score": 0.4916,
+    "ground_truth_iou": 0.4902
+   },
+   "motion_score": {
+    "mask_affinity_score": 0.283,
+    "object_score": 0.4916,
+    "motion_score": 1.0,
+    "ground_truth_iou": 0.4229
+   },
+   "ground_truth_iou": {
+    "mask_affinity_score": 0.4142,
+    "object_score": 0.4902,
+    "motion_score": 0.4229,
+    "ground_truth_iou": 1.0
+   }
+  },
+  "spearman": {
+   "mask_affinity_score": {
+    "mask_affinity_score": 1.0,
+    "object_score": 0.2577,
+    "motion_score": 0.1179,
+    "ground_truth_iou": 0.6649
+   },
+   "object_score": {
+    "mask_affinity_score": 0.2577,
+    "object_score": 1.0,
+    "motion_score": 0.5492,
+    "ground_truth_iou": 0.374
+   },
+   "motion_score": {
+    "mask_affinity_score": 0.1179,
+    "object_score": 0.5492,
+    "motion_score": 1.0,
+    "ground_truth_iou": 0.2758
+   },
+   "ground_truth_iou": {
+    "mask_affinity_score": 0.6649,
+    "object_score": 0.374,
+    "motion_score": 0.2758,
+    "ground_truth_iou": 1.0
+   }
+  },
+  "n_pairwise": {
+   "mask_affinity_score": {
+    "mask_affinity_score": 1368,
+    "object_score": 1368,
+    "motion_score": 1050,
+    "ground_truth_iou": 1368
+   },
+   "object_score": {
+    "mask_affinity_score": 1368,
+    "object_score": 1368,
+    "motion_score": 1050,
+    "ground_truth_iou": 1368
+   },
+   "motion_score": {
+    "mask_affinity_score": 1050,
+    "object_score": 1050,
+    "motion_score": 1050,
+    "ground_truth_iou": 1050
+   },
+   "ground_truth_iou": {
+    "mask_affinity_score": 1368,
+    "object_score": 1368,
+    "motion_score": 1050,
+    "ground_truth_iou": 1368
+   }
+  }
+ }
+}

@@ -1,0 +1,6 @@
+# large / regenerable outputs stay out of git (features, embeddings, predictions, per-run metadata)
+results/*/features/
+results/*/embeddings/
+results/*/predictions/
+results/*/metadata/
+__pycache__/
