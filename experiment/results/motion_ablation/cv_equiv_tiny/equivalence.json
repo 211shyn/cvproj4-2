@@ -1,0 +1,39 @@
+{
+  "a": "results/full_tiny",
+  "b": "results/motion_ablation/cv_equiv_tiny",
+  "tag": "samurai_tiny",
+  "sequences": 5,
+  "all_identical": true,
+  "per_sequence": [
+    {
+      "sequence": "basketball-6",
+      "identical": true,
+      "frames": 1794,
+      "identical_frames": 1794
+    },
+    {
+      "sequence": "bear-2",
+      "identical": true,
+      "frames": 6800,
+      "identical_frames": 6800
+    },
+    {
+      "sequence": "car-6",
+      "identical": true,
+      "frames": 2802,
+      "identical_frames": 2802
+    },
+    {
+      "sequence": "cattle-7",
+      "identical": true,
+      "frames": 1780,
+      "identical_frames": 1780
+    },
+    {
+      "sequence": "cup-17",
+      "identical": true,
+      "frames": 1950,
+      "identical_frames": 1950
+    }
+  ]
+}

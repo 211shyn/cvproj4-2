@@ -1,0 +1,148 @@
+run_id: "motion_tiny"
+dataset: "LaSOT test (official testing_set.txt)"
+data_root: "/4T_2/GB_datasets/LaSOT"
+n_sequences: 280
+size: "tiny"
+reused_reference_runs:
+
+attribute_labels: "/4T_2/GB_datasets/LaSOT_Evaluation_Toolkit/annos/att"
+random_seed: "none needed (inference is deterministic; bootstrap seed 0)"
+models:
+  samurai-adaptive-ca_tiny:
+    config_file: "configs/samurai/sam2.1_hiera_t.yaml"
+    overrides: ["++model.samurai_mode=true", "++model.motion_model=adaptive_ca"]
+    checkpoint: "/home/user/Desktop/GB_workspace/SAMURAI/cvproj4-2/sam2/checkpoints/sam2.1_hiera_tiny.pt"
+    effective_hparams:
+      samurai_mode: true
+      min_obj_score_logits: -1
+      stable_frames_threshold: 15
+      stable_ious_threshold: 0.3
+      kf_score_weight: 0.25
+      memory_bank_iou_threshold: 0.5
+      memory_bank_obj_score_threshold: 0.0
+      memory_bank_kf_score_threshold: 0.0
+      num_maskmem: 7
+      max_obj_ptrs_in_encoder: 16
+      memory_temporal_stride_for_eval: 1
+      max_cond_frames_in_attn: -1
+      multimask_output_in_sam: true
+      fill_hole_area: 8
+      image_size: 1024
+      motion_model: "adaptive_ca"
+      motion_dt: 1.0
+      motion_skip_invalid_obs: true
+      motion_std_weight_acceleration: 0.00078125
+      motion_std_aspect_acceleration: 1.25e-06
+      motion_acc_init_scale: 10.0
+      adaptive_lambda_r: 4.0
+      adaptive_lambda_q: 1.0
+      adaptive_q_scale_max: 5.0
+      adaptive_q_ema_beta: 0.8
+      adaptive_confidence_threshold: 0.5
+      adaptive_nis_threshold: 9.4877
+  samurai-adaptive-cv_tiny:
+    config_file: "configs/samurai/sam2.1_hiera_t.yaml"
+    overrides: ["++model.samurai_mode=true", "++model.motion_model=adaptive_cv"]
+    checkpoint: "/home/user/Desktop/GB_workspace/SAMURAI/cvproj4-2/sam2/checkpoints/sam2.1_hiera_tiny.pt"
+    effective_hparams:
+      samurai_mode: true
+      min_obj_score_logits: -1
+      stable_frames_threshold: 15
+      stable_ious_threshold: 0.3
+      kf_score_weight: 0.25
+      memory_bank_iou_threshold: 0.5
+      memory_bank_obj_score_threshold: 0.0
+      memory_bank_kf_score_threshold: 0.0
+      num_maskmem: 7
+      max_obj_ptrs_in_encoder: 16
+      memory_temporal_stride_for_eval: 1
+      max_cond_frames_in_attn: -1
+      multimask_output_in_sam: true
+      fill_hole_area: 8
+      image_size: 1024
+      motion_model: "adaptive_cv"
+      motion_dt: 1.0
+      motion_skip_invalid_obs: true
+      motion_std_weight_acceleration: 0.00078125
+      motion_std_aspect_acceleration: 1.25e-06
+      motion_acc_init_scale: 10.0
+      adaptive_lambda_r: 4.0
+      adaptive_lambda_q: 1.0
+      adaptive_q_scale_max: 5.0
+      adaptive_q_ema_beta: 0.8
+      adaptive_confidence_threshold: 0.5
+      adaptive_nis_threshold: 9.4877
+  samurai-ca_tiny:
+    config_file: "configs/samurai/sam2.1_hiera_t.yaml"
+    overrides: ["++model.samurai_mode=true", "++model.motion_model=ca"]
+    checkpoint: "/home/user/Desktop/GB_workspace/SAMURAI/cvproj4-2/sam2/checkpoints/sam2.1_hiera_tiny.pt"
+    effective_hparams:
+      samurai_mode: true
+      min_obj_score_logits: -1
+      stable_frames_threshold: 15
+      stable_ious_threshold: 0.3
+      kf_score_weight: 0.25
+      memory_bank_iou_threshold: 0.5
+      memory_bank_obj_score_threshold: 0.0
+      memory_bank_kf_score_threshold: 0.0
+      num_maskmem: 7
+      max_obj_ptrs_in_encoder: 16
+      memory_temporal_stride_for_eval: 1
+      max_cond_frames_in_attn: -1
+      multimask_output_in_sam: true
+      fill_hole_area: 8
+      image_size: 1024
+      motion_model: "ca"
+      motion_dt: 1.0
+      motion_skip_invalid_obs: false
+      motion_std_weight_acceleration: 0.00078125
+      motion_std_aspect_acceleration: 1.25e-06
+      motion_acc_init_scale: 10.0
+      adaptive_lambda_r: 4.0
+      adaptive_lambda_q: 1.0
+      adaptive_q_scale_max: 5.0
+      adaptive_q_ema_beta: 0.8
+      adaptive_confidence_threshold: 0.5
+      adaptive_nis_threshold: 9.4877
+  sam2_tiny:
+    config_file: "configs/samurai/sam2.1_hiera_t.yaml"
+    overrides: ["++model.samurai_mode=false", "++model.min_obj_score_logits=0.0"]
+    checkpoint: "/home/user/Desktop/GB_workspace/SAMURAI/sam2/checkpoints/sam2.1_hiera_tiny.pt"
+    effective_hparams:
+      samurai_mode: false
+      min_obj_score_logits: 0.0
+      stable_frames_threshold: 15
+      stable_ious_threshold: 0.3
+      kf_score_weight: 0.25
+      memory_bank_iou_threshold: 0.5
+      memory_bank_obj_score_threshold: 0.0
+      memory_bank_kf_score_threshold: 0.0
+      num_maskmem: 7
+      max_obj_ptrs_in_encoder: 16
+      memory_temporal_stride_for_eval: 1
+      max_cond_frames_in_attn: -1
+      multimask_output_in_sam: true
+      fill_hole_area: 8
+      image_size: 1024
+    reused_from: "results/full_tiny"
+  samurai_tiny:
+    config_file: "configs/samurai/sam2.1_hiera_t.yaml"
+    overrides: ["++model.samurai_mode=true"]
+    checkpoint: "/home/user/Desktop/GB_workspace/SAMURAI/sam2/checkpoints/sam2.1_hiera_tiny.pt"
+    effective_hparams:
+      samurai_mode: true
+      min_obj_score_logits: -1
+      stable_frames_threshold: 15
+      stable_ious_threshold: 0.3
+      kf_score_weight: 0.25
+      memory_bank_iou_threshold: 0.5
+      memory_bank_obj_score_threshold: 0.0
+      memory_bank_kf_score_threshold: 0.0
+      num_maskmem: 7
+      max_obj_ptrs_in_encoder: 16
+      memory_temporal_stride_for_eval: 1
+      max_cond_frames_in_attn: -1
+      multimask_output_in_sam: true
+      fill_hole_area: 8
+      image_size: 1024
+    reused_from: "results/full_tiny"

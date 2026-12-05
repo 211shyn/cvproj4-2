@@ -7,6 +7,9 @@
 #   bash scripts/run_motion_ablation.sh timing         # 3) sequential FPS run, 10 sequences x 5 models (GPU otherwise idle)
 #   bash scripts/run_motion_ablation.sh report         # 4) aggregate (CPU)
 #
+# Run the `full` steps ONE AFTER ANOTHER, not in parallel: init_state keeps a whole video in CPU RAM as
+# float32 (~12.6 MB/frame, ~100 GB for an 8k-frame LaSOT video); three parallel runs were OOM-killed on a
+# 251 GB machine, and parallel runs gave no throughput gain (GPU-bound: 3 x 22 FPS ~= 1 x 66 FPS).
 # Long steps are meant to be started in tmux, e.g.
 #   tmux new-session -d -s motion_ca 'bash scripts/run_motion_ablation.sh full samurai-ca 2>&1 | tee results/motion_ablation/motion_ca.log'
 set -euo pipefail

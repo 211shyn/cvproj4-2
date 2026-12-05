@@ -166,6 +166,15 @@ def write_report(run_dir: Path, comp: dict, names, atts, per_seq_auc, args):
             f"{('[' + _f(p['ci95'][0]) + ', ' + _f(p['ci95'][1]) + ']') if p else '-'} | "
             f"{_f(p.get('wilcoxon_p'), 4) if p else '-'} | "
             f"{(str(p['n_better']) + '/' + str(p['n_worse'])) if p else '-'} | {_f(r.get('fps'), 1)} |")
+    for e in ("E0", "E2", "E3", "E4"):
+        p = P.get(e)
+        if p and p.get("ci95") and p.get("wilcoxon_p") is not None and p["wilcoxon_p"] >= ALPHA \
+                and (p["ci95"][0] > 0 or p["ci95"][1] < 0):
+            add(f"\nNote ({e}): the bootstrap CI of the *mean* dAUC excludes 0, but the Wilcoxon test (median/rank "
+                f"based, p={_f(p['wilcoxon_p'], 4)}) does not reject; the mean is driven by a few sequences with large "
+                f"changes (see Sec. 13) while most sequences are unchanged ({p['n_better']} better / {p['n_worse']} "
+                f"worse of {len(names)} sequences). We report this as a possible small *loss*, not "
+                f"a significant effect under the pre-set rule.")
     add("\nFigures: `figures/01_auc.png`, `figures/02_precision.png`, `figures/10_fps.png`.\n")
     add("### Motion prediction metrics (KF prediction before update vs GT; closed loop, each model on its own "
         "trajectory)\n")
