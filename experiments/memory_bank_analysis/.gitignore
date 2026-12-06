@@ -8,3 +8,4 @@ __pycache__/
 results/*/figures/*.pdf
 results/*/metrics/drift_per_frame.csv.gz
 results/*/metrics/selected_vs_nonselected_pairs_sample.csv.gz
+results/drive_upload/
