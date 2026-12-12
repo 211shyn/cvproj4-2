@@ -1,0 +1,157 @@
+{
+ "all_ok": true,
+ "equivalence": [
+  {
+   "base": "samurai",
+   "video": "bike-packing",
+   "object_id": 1,
+   "max_abs_logit_diff": 0.0,
+   "bit_identical": true
+  },
+  {
+   "base": "samurai",
+   "video": "bike-packing",
+   "object_id": 2,
+   "max_abs_logit_diff": 0.0,
+   "bit_identical": true
+  },
+  {
+   "base": "samurai",
+   "video": "india",
+   "object_id": 1,
+   "max_abs_logit_diff": 0.0,
+   "bit_identical": true
+  },
+  {
+   "base": "samurai",
+   "video": "india",
+   "object_id": 2,
+   "max_abs_logit_diff": 0.0,
+   "bit_identical": true
+  },
+  {
+   "base": "samurai",
+   "video": "india",
+   "object_id": 3,
+   "max_abs_logit_diff": 0.0,
+   "bit_identical": true
+  },
+  {
+   "base": "sam2",
+   "video": "bike-packing",
+   "object_id": 1,
+   "max_abs_logit_diff": 0.0,
+   "bit_identical": true
+  },
+  {
+   "base": "sam2",
+   "video": "bike-packing",
+   "object_id": 2,
+   "max_abs_logit_diff": 0.0,
+   "bit_identical": true
+  },
+  {
+   "base": "sam2",
+   "video": "india",
+   "object_id": 1,
+   "max_abs_logit_diff": 0.0,
+   "bit_identical": true
+  },
+  {
+   "base": "sam2",
+   "video": "india",
+   "object_id": 2,
+   "max_abs_logit_diff": 0.0,
+   "bit_identical": true
+  },
+  {
+   "base": "sam2",
+   "video": "india",
+   "object_id": 3,
+   "max_abs_logit_diff": 0.0,
+   "bit_identical": true
+  }
+ ],
+ "active_oracle_sanity": [
+  {
+   "base": "samurai",
+   "video": "bike-packing",
+   "object_id": 1,
+   "frames_judged_bad": 0,
+   "uses_of_bad_memory": 0,
+   "ok": true
+  },
+  {
+   "base": "samurai",
+   "video": "bike-packing",
+   "object_id": 2,
+   "frames_judged_bad": 0,
+   "uses_of_bad_memory": 0,
+   "ok": true
+  },
+  {
+   "base": "samurai",
+   "video": "india",
+   "object_id": 1,
+   "frames_judged_bad": 0,
+   "uses_of_bad_memory": 0,
+   "ok": true
+  },
+  {
+   "base": "samurai",
+   "video": "india",
+   "object_id": 2,
+   "frames_judged_bad": 15,
+   "uses_of_bad_memory": 0,
+   "ok": true
+  },
+  {
+   "base": "samurai",
+   "video": "india",
+   "object_id": 3,
+   "frames_judged_bad": 3,
+   "uses_of_bad_memory": 0,
+   "ok": true
+  },
+  {
+   "base": "sam2",
+   "video": "bike-packing",
+   "object_id": 1,
+   "frames_judged_bad": 0,
+   "uses_of_bad_memory": 0,
+   "ok": true
+  },
+  {
+   "base": "sam2",
+   "video": "bike-packing",
+   "object_id": 2,
+   "frames_judged_bad": 0,
+   "uses_of_bad_memory": 0,
+   "ok": true
+  },
+  {
+   "base": "sam2",
+   "video": "india",
+   "object_id": 1,
+   "frames_judged_bad": 0,
+   "uses_of_bad_memory": 0,
+   "ok": true
+  },
+  {
+   "base": "sam2",
+   "video": "india",
+   "object_id": 2,
+   "frames_judged_bad": 15,
+   "uses_of_bad_memory": 0,
+   "ok": true
+  },
+  {
+   "base": "sam2",
+   "video": "india",
+   "object_id": 3,
+   "frames_judged_bad": 2,
+   "uses_of_bad_memory": 0,
+   "ok": true
+  }
+ ]
+}

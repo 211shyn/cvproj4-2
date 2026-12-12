@@ -73,17 +73,23 @@ def env_info(cfg):
 def build_predictors(cfg, log):
     from sam2.build_sam import build_sam2_video_predictor
     from utils.memory_logger import MemoryBankLogger
+    from utils.oracle_selection import OracleMemorySelector
 
     preds = {}
     for name, v in cfg["model"]["variants"].items():
         cfile = cfg["model"][v["config"]]
         p = build_sam2_video_predictor(cfile, cfg["model"]["checkpoint"], device="cuda",
                                        apply_postprocessing=False, hydra_overrides_extra=list(v["overrides"]))
+        if v.get("oracle"):
+            # GT-informed upper-bound selection; installed BEFORE the logger so the logger wraps it
+            if v["memory_selection_override"] is not None:
+                raise ValueError(f"{name}: oracle and memory_selection_override cannot be combined")
+            OracleMemorySelector(p, **v["oracle"]).install()
         logger = MemoryBankLogger(p, memory_selection_override=v["memory_selection_override"]).install()
         preds[name] = (p, logger, v["selection_kind"])
         log(f"built {name}: cfg={cfile} overrides={v['overrides']} samurai_mode={p.samurai_mode} "
             f"min_obj_score_logits={p.min_obj_score_logits} memsel_override={v['memory_selection_override']} "
-            f"num_maskmem={p.num_maskmem} max_obj_ptrs={p.max_obj_ptrs_in_encoder}")
+            f"num_maskmem={p.num_maskmem} max_obj_ptrs={p.max_obj_ptrs_in_encoder} oracle={v.get('oracle')}")
     return preds
 
 
@@ -122,13 +128,18 @@ def scalar(x):
     return float(x.detach().float().reshape(-1)[0].cpu())
 
 
-def run_object(pred, logger, state, obj_id, first_mask, autocast_ctx):
+def run_object(pred, logger, state, obj_id, first_mask, autocast_ctx, gt_labels=None):
     import torch
     from utils.memory_logger import reset_motion_state
 
     pred.reset_state(state)
     reset_motion_state(pred)
     logger.reset()
+    oracle = getattr(pred, "oracle_selector", None)
+    if oracle is not None:
+        if gt_labels is None:
+            raise ValueError("oracle variant needs gt_labels")
+        oracle.set_target(gt_labels, obj_id)
     logits = {}
     with autocast_ctx():
         pred.add_new_mask(inference_state=state, frame_idx=0, obj_id=obj_id, mask=first_mask)
@@ -173,7 +184,8 @@ def process_video(cfg, ds_name, ds_cfg, video, preds, bcache, out_root, log):
         per_obj_logits = {}
         for oid in obj_ids:
             first_mask = labels[0] == oid
-            logits = run_object(pred, logger, state, oid, first_mask, autocast_ctx)
+            logits = run_object(pred, logger, state, oid, first_mask, autocast_ctx, gt_labels=labels)
+            oracle = getattr(pred, "oracle_selector", None)
             per_obj_logits[oid] = logits
             od = state["output_dict"]
             cond_frames = sorted(od["cond_frame_outputs"].keys())
@@ -219,6 +231,9 @@ def process_video(cfg, ds_name, ds_cfg, video, preds, bcache, out_root, log):
                     "is_empty_mask": fv["is_empty_mask"],
                     "occlusion_proxy_label": int(occ[f]),
                     "is_occluded_proxy": bool(occ[f] >= 1),
+                    # oracle variants only: online GT judgement used for memory selection
+                    "oracle_good": oracle.good.get(f) if oracle is not None else None,
+                    "oracle_gt_iou_online": oracle.gt_iou.get(f) if oracle is not None else None,
                 }
                 obj_rows.append(row)
                 for k in vecs:

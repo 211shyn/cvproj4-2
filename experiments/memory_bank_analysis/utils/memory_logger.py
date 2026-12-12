@@ -247,6 +247,8 @@ def build_selection_rows(per_query: Dict[int, dict], frame_info: Dict[int, dict]
                 reason = "conditioning" if sel_s else "not_selected"
             elif not sel_s:
                 reason = "not_selected"
+            elif model_kind.startswith("oracle"):
+                reason = "oracle_recent" if is_recent else "oracle_selected"
             elif model_kind == "samurai_memsel":
                 if is_recent and not fp:
                     reason = "forced_recent"
