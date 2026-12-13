@@ -52,7 +52,11 @@ def main():
     import yaml
     ap = argparse.ArgumentParser()
     ap.add_argument("--config", required=True)
+    ap.add_argument("--baselines", nargs="+", default=BASELINES,
+                    help="paired-test baselines (those present in the run are used)")
+    ap.add_argument("--prefix", default="oracle", help="prefix of the metric file names")
     args = ap.parse_args()
+    pre = args.prefix
     os.chdir(REPO)
     cfg = yaml.safe_load(open(args.config))
     root = cfg["output_root"]
@@ -75,18 +79,18 @@ def main():
     jf[["J", "F", "JF"]] *= 100
     jf["model_name"] = pd.Categorical(jf.model_name, order, ordered=True)
     jf = jf.sort_values(["dataset_name", "model_name"])
-    jf.to_csv(os.path.join(out, "oracle_jf.csv"), index=False)
+    jf.to_csv(os.path.join(out, f"{pre}_jf.csv"), index=False)
 
     V = J.groupby(["model_name", "dataset_name", "video_name"]).JF.mean().mul(100).reset_index()
     rows = []
     for ds, g in V.groupby("dataset_name"):
         P = g.pivot(index="video_name", columns="model_name", values="JF")
-        for base in [b for b in BASELINES if b in P]:
+        for base in [b for b in args.baselines if b in P]:
             for m in [m for m in order if m in P and m != base]:
                 r = paired_test(P[base].values, P[m].values)
                 rows.append({"dataset_name": ds, "baseline": base, "model_name": m, **r})
     paired = pd.DataFrame(rows)
-    paired.to_csv(os.path.join(out, "oracle_jf_paired.csv"), index=False)
+    paired.to_csv(os.path.join(out, f"{pre}_jf_paired.csv"), index=False)
 
     # ---- contamination of used spatial memories (non-conditioning), and oracle sanity
     S = load(root, "selection.csv.gz")
@@ -102,14 +106,22 @@ def main():
         for t in CONTAM_THRS:
             r[f"contam_iou_lt_{t}"] = float((iou < t).mean()) if len(iou) else np.nan
         r["mean_gt_iou_used"] = float(iou.mean()) if len(iou) else np.nan
+        r["mean_memory_age"] = float(g.temporal_distance.mean())
+        r["share_memory_age_gt_6"] = float((g.temporal_distance > 6).mean())
         crow.append(r)
     contam = pd.DataFrame(crow)
+    # share of non-conditioning frames where the Kalman filter is stable (kf_score exists)
+    Fq = F.merge(complete, on=["dataset_name", "video_name"])
+    Fq = Fq[~Fq.is_conditioning_frame.astype(bool)]
+    kf = (Fq.groupby(["model_name", "dataset_name"]).motion_score_available
+          .apply(lambda s: float(s.astype(bool).mean())).rename("share_frames_kf_stable").reset_index())
+    contam = contam.merge(kf, on=["model_name", "dataset_name"], how="left")
     contam["model_name"] = pd.Categorical(contam.model_name, order, ordered=True)
     contam = contam.sort_values(["dataset_name", "model_name"])
-    contam.to_csv(os.path.join(out, "oracle_contamination.csv"), index=False)
+    contam.to_csv(os.path.join(out, f"{pre}_contamination.csv"), index=False)
 
     srow = []
-    if "oracle_good" in F:
+    if "oracle_good" in F and F.model_name.str.startswith("oracle").any():
         good = F[["feature_id", "oracle_good"]].rename(columns={"feature_id": "memory_feature_id"})
         u = used[used.model_name.str.startswith("oracle")].merge(good, on="memory_feature_id", how="left")
         for (m, ds), g in u.groupby(["model_name", "dataset_name"]):
@@ -123,10 +135,10 @@ def main():
         sanity = pd.DataFrame(srow).merge(rej.reset_index(), on=["model_name", "dataset_name"], how="left")
     else:
         sanity = pd.DataFrame()
-    sanity.to_csv(os.path.join(out, "oracle_sanity.csv"), index=False)
+    sanity.to_csv(os.path.join(out, f"{pre}_sanity.csv"), index=False)
 
-    with open(os.path.join(out, "oracle_summary.md"), "w") as f:
-        f.write(f"# Oracle memory selection: {cfg['run_name']}\n\nVideos finished by every model only.\n\n")
+    with open(os.path.join(out, f"{pre}_summary.md"), "w") as f:
+        f.write(f"# {pre}: {cfg['run_name']}\n\nVideos finished by every model only.\n\n")
         f.write("## J&F (mean over objects, %)\n\n" + md(jf, ".2f") + "\n\n")
         f.write("## Video-level paired J&F difference (model - baseline, J&F points)\n\n"
                 + md(paired, ".3f") + "\n\n")
@@ -134,7 +146,7 @@ def main():
                 + md(contam, ".4f") + "\n\n")
         f.write("## Oracle sanity (uses of bad memories must be 0)\n\n"
                 + (md(sanity, ".4f") if len(sanity) else "n/a") + "\n")
-    print(open(os.path.join(out, "oracle_summary.md")).read())
+    print(open(os.path.join(out, f"{pre}_summary.md")).read())
 
 
 if __name__ == "__main__":
