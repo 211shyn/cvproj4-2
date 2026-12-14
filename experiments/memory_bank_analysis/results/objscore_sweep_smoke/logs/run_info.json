@@ -1,0 +1,182 @@
+{
+ "git_commit": "e50831a50edab820e921197a84ef8ca0f3528006",
+ "git_branch": "research/samurai-threshold-sweep",
+ "git_status_short": "M experiments/memory_bank_analysis/scripts/run_inference.py\n?? experiments/memory_bank_analysis/configs/objscore_sweep_full.yaml\n?? experiments/memory_bank_analysis/results/feature_signal/\n?? experiments/memory_bank_analysis/results/objscore_sweep_smoke/\n?? experiments/memory_bank_analysis/scripts/feature_signal_analysis.py",
+ "python": "3.10.22 (main, Oct 29 2026, 20:33:25) [GCC 14.3.0]",
+ "platform": "Linux-6.8.0-149-generic-x86_64-with-glibc2.35",
+ "torch": "2.11.0+cu128",
+ "torch_cuda": "12.8",
+ "cudnn": 91900,
+ "sklearn": "1.7.2",
+ "numpy": "1.26.4",
+ "sam2_module": "/home/user/Desktop/GB_workspace/SAMURAI/cvproj4-2-oracle/sam2/sam2/__init__.py",
+ "checkpoint": "/home/user/Desktop/GB_workspace/SAMURAI/cvproj4-2/sam2/checkpoints/sam2.1_hiera_base_plus.pt",
+ "argv": [
+  "experiments/memory_bank_analysis/scripts/run_inference.py",
+  "--config",
+  "experiments/memory_bank_analysis/configs/objscore_sweep_full.yaml",
+  "--models",
+  "samurai_objthr0",
+  "objgate_6",
+  "--videos",
+  "006e6b64",
+  "--datasets",
+  "mose",
+  "--output-root",
+  "experiments/memory_bank_analysis/results/objscore_sweep_smoke"
+ ],
+ "gpu": {
+  "CUDA_VISIBLE_DEVICES": "3",
+  "logical_device": "cuda:0",
+  "device_name": "NVIDIA RTX PRO 6000 Blackwell Max-Q Workstation Edition",
+  "total_mem_GB": 95.0,
+  "free_mem_GB_at_start": 94.4
+ },
+ "config": {
+  "run_name": "objscore_sweep_full",
+  "gpu_physical_index": 3,
+  "seed": 42,
+  "model": {
+   "checkpoint": "/home/user/Desktop/GB_workspace/SAMURAI/cvproj4-2/sam2/checkpoints/sam2.1_hiera_base_plus.pt",
+   "sam2_config": "configs/sam2.1/sam2.1_hiera_b+.yaml",
+   "samurai_config": "configs/samurai/sam2.1_hiera_b+.yaml",
+   "autocast_bf16": true,
+   "variants": {
+    "sam2": {
+     "config": "sam2_config",
+     "overrides": [
+      "++model.samurai_mode=false",
+      "++model.min_obj_score_logits=0.0"
+     ],
+     "memory_selection_override": null,
+     "selection_kind": "sam2"
+    },
+    "samurai_objthr0": {
+     "config": "samurai_config",
+     "overrides": [
+      "++model.min_obj_score_logits=0.0"
+     ],
+     "memory_selection_override": null,
+     "selection_kind": "samurai_memsel"
+    },
+    "objgate_1": {
+     "config": "samurai_config",
+     "overrides": [
+      "++model.min_obj_score_logits=0.0",
+      "++model.memory_bank_obj_score_threshold=1.0"
+     ],
+     "memory_selection_override": null,
+     "selection_kind": "samurai_memsel"
+    },
+    "objgate_2": {
+     "config": "samurai_config",
+     "overrides": [
+      "++model.min_obj_score_logits=0.0",
+      "++model.memory_bank_obj_score_threshold=2.0"
+     ],
+     "memory_selection_override": null,
+     "selection_kind": "samurai_memsel"
+    },
+    "objgate_3": {
+     "config": "samurai_config",
+     "overrides": [
+      "++model.min_obj_score_logits=0.0",
+      "++model.memory_bank_obj_score_threshold=3.0"
+     ],
+     "memory_selection_override": null,
+     "selection_kind": "samurai_memsel"
+    },
+    "objgate_4": {
+     "config": "samurai_config",
+     "overrides": [
+      "++model.min_obj_score_logits=0.0",
+      "++model.memory_bank_obj_score_threshold=4.0"
+     ],
+     "memory_selection_override": null,
+     "selection_kind": "samurai_memsel"
+    },
+    "objgate_5": {
+     "config": "samurai_config",
+     "overrides": [
+      "++model.min_obj_score_logits=0.0",
+      "++model.memory_bank_obj_score_threshold=5.0"
+     ],
+     "memory_selection_override": null,
+     "selection_kind": "samurai_memsel"
+    },
+    "objgate_6": {
+     "config": "samurai_config",
+     "overrides": [
+      "++model.min_obj_score_logits=0.0",
+      "++model.memory_bank_obj_score_threshold=6.0"
+     ],
+     "memory_selection_override": null,
+     "selection_kind": "samurai_memsel"
+    }
+   }
+  },
+  "datasets": {
+   "davis2017": {
+    "root": "/4T_2/GB_datasets/DAVIS2017/DAVIS",
+    "img_sub": "JPEGImages/480p",
+    "ann_sub": "Annotations/480p",
+    "split_file": "/4T_2/GB_datasets/DAVIS2017/DAVIS/ImageSets/2017/val.txt",
+    "case_study_videos_file": "experiments/memory_bank_analysis/configs/pilot_videos_davis2017.txt",
+    "videos_file": null
+   },
+   "mose": {
+    "root": "/4T_2/GB_datasets/MOSE/train",
+    "case_study_videos_file": "experiments/memory_bank_analysis/configs/pilot_videos_mose.txt",
+    "img_sub": "JPEGImages",
+    "ann_sub": "Annotations",
+    "split_file": null,
+    "videos_file": "experiments/memory_bank_analysis/configs/pilot_videos_mose_full.txt"
+   }
+  },
+  "extraction": {
+   "save_spatial_maps": false,
+   "max_candidate_lookback": null
+  },
+  "labels": {
+   "failure_iou": 0.3,
+   "failure_iou_sensitivity": [
+    0.1,
+    0.3,
+    0.5
+   ],
+   "recovery_iou": 0.5,
+   "recovery_window": 5,
+   "occlusion_drop_ratio": 0.5,
+   "occlusion_window": 10,
+   "occlusion_phase_margin": 5,
+   "contamination_iou": 0.3,
+   "contamination_sensitivity": [
+    0.1,
+    0.3,
+    0.5
+   ]
+  },
+  "tsne": {
+   "perplexity": 30,
+   "learning_rate": "auto",
+   "init": "pca",
+   "max_iter": 2000,
+   "random_state": 42,
+   "sensitivity_perplexities": [
+    5,
+    15,
+    30,
+    50
+   ],
+   "sensitivity_seeds": [
+    42,
+    123,
+    2026
+   ],
+   "pca_dim_if_above": 50,
+   "max_points_main": 20000,
+   "max_points_sensitivity": 6000
+  },
+  "output_root": "experiments/memory_bank_analysis/results/objscore_sweep_smoke"
+ }
+}

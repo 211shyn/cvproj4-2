@@ -91,7 +91,8 @@ def build_predictors(cfg, log):
             f"min_obj_score_logits={p.min_obj_score_logits} memsel_override={v['memory_selection_override']} "
             f"num_maskmem={p.num_maskmem} max_obj_ptrs={p.max_obj_ptrs_in_encoder} oracle={v.get('oracle')} "
             f"memory_bank_iou_threshold={getattr(p, 'memory_bank_iou_threshold', None)} "
-            f"stable_ious_threshold={getattr(p, 'stable_ious_threshold', None)}")
+            f"stable_ious_threshold={getattr(p, 'stable_ious_threshold', None)} "
+            f"memory_bank_obj_score_threshold={getattr(p, 'memory_bank_obj_score_threshold', None)}")
     return preds
 
 
