@@ -39,6 +39,13 @@ Options
 ``obj_ptr``  also drop object pointers of bad frames (pointer window stays the last
              ``max_obj_ptrs_in_encoder - 1`` frames; temporal encoding keeps the true distance).
 ``max_age``  additionally treat memories older than ``max_age`` frames as bad.
+``backfill`` (default True) when a frame is dropped, its slot may be refilled by an older frame
+             (the rules above).  With ``backfill=False`` only the last ``num_maskmem - 1`` frames
+             are ever candidates: dropped frames leave their slot empty (fewer memories, never
+             older ones).  ``sam2`` then keeps the true temporal distance as t_pos, exactly like
+             the original rule; ``samurai`` keeps its by-order t_pos.
+``protect_recent`` (default False) the most recent frame (query - 1) is never judged bad, so it is
+             always a memory, as in the original SAMURAI rule (which force-appends it).
 
 The conditioning (prompt) frame is never filtered.
 """
@@ -56,7 +63,8 @@ import torch.nn.functional as F
 
 class OracleMemorySelector:
     def __init__(self, predictor, base: str = "samurai", tau: Optional[float] = None,
-                 obj_ptr: bool = False, max_age: Optional[int] = None):
+                 obj_ptr: bool = False, max_age: Optional[int] = None, backfill: bool = True,
+                 protect_recent: bool = False):
         if base not in ("samurai", "sam2"):
             raise ValueError(f"base must be 'samurai' or 'sam2', got {base!r}")
         if base == "samurai" and not predictor.samurai_mode:
@@ -68,13 +76,15 @@ class OracleMemorySelector:
         self.tau = None if tau is None else float(tau)
         self.obj_ptr = bool(obj_ptr)
         self.max_age = None if max_age is None else int(max_age)
+        self.backfill = bool(backfill)
+        self.protect_recent = bool(protect_recent)
         self._installed = False
         self.reset()
 
     # ------------------------------------------------------------------ state
     @property
     def active(self) -> bool:
-        return self.tau is not None or self.max_age is not None
+        return self.tau is not None or self.max_age is not None or not self.backfill
 
     def reset(self):
         self.labels = None
@@ -89,6 +99,8 @@ class OracleMemorySelector:
         self.obj_id = int(obj_id)
 
     def is_good(self, query_frame: int, mem_frame: int) -> bool:
+        if self.protect_recent and mem_frame == query_frame - 1:
+            return True
         if self.max_age is not None and query_frame - mem_frame > self.max_age:
             return False
         if self.tau is None:
@@ -188,6 +200,8 @@ def prepare_memory_conditioned_features(
             valid_indices = []
             if frame_idx > 1:
                 for i in range(frame_idx - 1, 1, -1):
+                    if not sel.backfill and frame_idx - i > self.num_maskmem - 1:  # ORACLE: no back-fill
+                        break
                     iou_score = output_dict["non_cond_frame_outputs"][i]["best_iou_score"]
                     obj_score = output_dict["non_cond_frame_outputs"][i]["object_score_logits"]
                     kf_score = output_dict["non_cond_frame_outputs"][i]["kf_score"] if "kf_score" in output_dict["non_cond_frame_outputs"][i] else None
@@ -207,6 +221,16 @@ def prepare_memory_conditioned_features(
                 out = output_dict["non_cond_frame_outputs"].get(valid_indices[idx], None)
                 if out is None:
                     out = unselected_cond_outputs.get(valid_indices[idx], None)
+                t_pos_and_prevs.append((t_pos, out))
+        elif sel.active and not sel.backfill:
+            # ORACLE (SAM 2 rule, no back-fill): original window and t_pos, bad frames left out
+            for t_pos in range(1, self.num_maskmem):
+                prev_frame_idx = frame_idx - (self.num_maskmem - t_pos)
+                out = output_dict["non_cond_frame_outputs"].get(prev_frame_idx, None)
+                if out is None:
+                    out = unselected_cond_outputs.get(prev_frame_idx, None)
+                if out is not None and not sel.is_good(frame_idx, prev_frame_idx):
+                    out = None
                 t_pos_and_prevs.append((t_pos, out))
         elif sel.active:
             # ORACLE (SAM 2 rule): the num_maskmem-1 most recent good frames, t_pos by order

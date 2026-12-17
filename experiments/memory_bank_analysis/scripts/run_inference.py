@@ -85,11 +85,17 @@ def build_predictors(cfg, log):
             if v["memory_selection_override"] is not None:
                 raise ValueError(f"{name}: oracle and memory_selection_override cannot be combined")
             OracleMemorySelector(p, **v["oracle"]).install()
+        elif v.get("gate"):
+            # GT-free gated selection (judges frames from the model's own outputs only)
+            if v["memory_selection_override"] is not None:
+                raise ValueError(f"{name}: gate and memory_selection_override cannot be combined")
+            from utils.gated_selection import GatedMemorySelector
+            GatedMemorySelector(p, **v["gate"]).install()
         logger = MemoryBankLogger(p, memory_selection_override=v["memory_selection_override"]).install()
         preds[name] = (p, logger, v["selection_kind"])
         log(f"built {name}: cfg={cfile} overrides={v['overrides']} samurai_mode={p.samurai_mode} "
             f"min_obj_score_logits={p.min_obj_score_logits} memsel_override={v['memory_selection_override']} "
-            f"num_maskmem={p.num_maskmem} max_obj_ptrs={p.max_obj_ptrs_in_encoder} oracle={v.get('oracle')} "
+            f"num_maskmem={p.num_maskmem} max_obj_ptrs={p.max_obj_ptrs_in_encoder} oracle={v.get('oracle')} gate={v.get('gate')} "
             f"memory_bank_iou_threshold={getattr(p, 'memory_bank_iou_threshold', None)} "
             f"stable_ious_threshold={getattr(p, 'stable_ious_threshold', None)} "
             f"memory_bank_obj_score_threshold={getattr(p, 'memory_bank_obj_score_threshold', None)}")

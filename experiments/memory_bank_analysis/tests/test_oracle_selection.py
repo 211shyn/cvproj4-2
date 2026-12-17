@@ -156,3 +156,89 @@ def test_oracle_obj_ptr_filter():
     m, rec = _stub(True)
     _, _, ptrs = _run(m, rec, _sel(m, "samurai", 0.5, bad={7, 9}, obj_ptr=True), q=10)
     assert ptrs == [0, 1, 2, 3, 4, 5, 6, 8]
+
+
+# ------------------------------------------------------------------ no back-fill
+def _sel_nobf(model, base, bad=()):
+    s = OracleMemorySelector(model, base=base, tau=0.5, backfill=False)
+    s.good = {i: (i not in bad) for i in range(0, 30)}
+    return s
+
+
+def test_sam2_no_backfill_leaves_slots_empty_and_keeps_true_distance():
+    m, rec = _stub(False)
+    frames, t_pos, ptrs = _run(m, rec, _sel_nobf(m, "sam2", bad={7, 9}), q=10)
+    assert frames == [0, 4, 5, 6, 8] and t_pos == [0, 1, 2, 3, 5]      # 7 and 9 dropped, no older fill
+    assert ptrs == list(range(0, 10))
+
+
+def test_sam2_no_backfill_all_good_equals_original():
+    for q in (2, 3, 6, 7, 12):
+        m, rec = _stub(False)
+        a = _run(m, rec, _sel(m, "sam2", None), q=q)
+        m2, rec2 = _stub(False)
+        b = _run(m2, rec2, _sel_nobf(m2, "sam2"), q=q)
+        assert a == b
+
+
+def test_samurai_no_backfill_scans_window_only():
+    m, rec = _stub(True)
+    frames, t_pos, _ = _run(m, rec, _sel_nobf(m, "samurai", bad={7, 9}), q=12)
+    # window = frames 6..11 (num_maskmem - 1 = 6); 7, 9 dropped; nothing older than 6 is used
+    assert frames == [0, 6, 8, 10, 11] and t_pos == [0, 3, 4, 5, 6]
+
+
+# ------------------------------------------------------------------ GT-free gate
+def _gate_out(obj, vec, empty=False):
+    mm = torch.tensor(vec, dtype=torch.float32).view(1, -1, 1, 1)
+    return {"maskmem_features": mm, "pred_masks": torch.full((1, 1, 1, 1), -5.0 if empty else 5.0),
+            "object_score_logits": torch.tensor([[obj]])}
+
+
+def test_gate_judgement():
+    from utils.gated_selection import GatedMemorySelector
+    g = GatedMemorySelector(SimpleNamespace(samurai_mode=False), base="sam2", obj_thr=4.0, anchor_thr=0.4)
+    g.set_target(["GT must be ignored"], obj_id=1)
+    assert g.labels is None
+    od = {"cond_frame_outputs": {0: _gate_out(9.0, [1.0, 0.0])}}
+    g._judge_out(0, {"maskmem_features": None}, {"cond_frame_outputs": {}})   # prompt frame
+    g._judge_out(1, _gate_out(6.0, [1.0, 0.1]), od)    # confident, similar  -> good
+    g._judge_out(2, _gate_out(2.0, [1.0, 0.1]), od)    # uncertain present   -> bad (obj)
+    g._judge_out(3, _gate_out(-3.0, [1.0, 0.0], empty=True), od)   # predicted absent -> kept
+    g._judge_out(4, _gate_out(6.0, [0.0, 1.0]), od)    # confident, dissimilar -> bad (anchor)
+    assert g.good == {0: None, 1: True, 2: False, 3: True, 4: False}
+    assert np.allclose(g.anchor, [1.0, 0.0])
+    g2 = GatedMemorySelector(SimpleNamespace(samurai_mode=False), base="sam2", obj_thr=4.0, keep_empty=False)
+    g2._judge_out(3, _gate_out(-3.0, [1.0, 0.0], empty=True), od)
+    assert g2.good[3] is False
+    off = GatedMemorySelector(SimpleNamespace(samurai_mode=False), base="sam2", backfill=True)
+    assert not off.active
+
+
+# ------------------------------------------------------------------ protect_recent
+def _sel_pr(model, base, bad=(), backfill=False):
+    s = OracleMemorySelector(model, base=base, tau=0.5, backfill=backfill, protect_recent=True)
+    s.good = {i: (i not in bad) for i in range(0, 30)}
+    return s
+
+
+def test_protect_recent_keeps_query_minus_one():
+    # sam2, no back-fill: 9 (= q-1) is bad but protected, 7 still dropped
+    m, rec = _stub(False)
+    frames, t_pos, _ = _run(m, rec, _sel_pr(m, "sam2", bad={7, 9}), q=10)
+    assert frames == [0, 4, 5, 6, 8, 9] and t_pos == [0, 1, 2, 3, 5, 6]
+    # sam2, back-fill: 9 kept, 7 refilled by an older frame
+    m, rec = _stub(False)
+    frames, t_pos, _ = _run(m, rec, _sel_pr(m, "sam2", bad={7, 9}, backfill=True), q=10)
+    assert frames == [0, 3, 4, 5, 6, 8, 9] and t_pos == [0, 1, 2, 3, 4, 5, 6]
+    # samurai, no back-fill: 11 (= q-1) kept although bad, as in the original force-append
+    m, rec = _stub(True)
+    frames, t_pos, _ = _run(m, rec, _sel_pr(m, "samurai", bad={7, 9, 11}), q=12)
+    assert frames == [0, 6, 8, 10, 11] and t_pos == [0, 3, 4, 5, 6]
+
+
+def test_protect_recent_gate():
+    from utils.gated_selection import GatedMemorySelector
+    g = GatedMemorySelector(SimpleNamespace(samurai_mode=False), base="sam2", obj_thr=4.0, protect_recent=True)
+    g.good = {5: False, 6: False}
+    assert g.is_good(7, 6) and not g.is_good(7, 5) and not g.is_good(8, 6)

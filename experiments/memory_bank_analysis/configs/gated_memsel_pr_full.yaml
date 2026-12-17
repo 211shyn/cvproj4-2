@@ -1,0 +1,119 @@
+# GT-free gated memory selection, round 2: protect the most recent frame (protect_recent)
+# Round 1 (gated_memsel_full) showed the gates drop query-1 in ~15% of MOSE queries and lose
+# 0.8-6.5 J&F.  Here query-1 is never gated (as in SAMURAI's force-append); everything else as
+# round 1.  Baselines sam2 / samurai_objthr0 / oracle_sam2_t05_nobf are symlinked from round 1
+# (same code path, already verified bit-identical) so they are not re-run.
+run_name: gated_memsel_pr_full
+gpu_physical_index: 3            # workspace AGENTS.md + user decision 2026-12-05 (brief said 2)
+seed: 42
+
+model:
+  checkpoint: /home/user/Desktop/GB_workspace/SAMURAI/cvproj4-2/sam2/checkpoints/sam2.1_hiera_base_plus.pt
+  sam2_config: configs/sam2.1/sam2.1_hiera_b+.yaml
+  samurai_config: configs/samurai/sam2.1_hiera_b+.yaml
+  autocast_bf16: true            # same as sam2/tools/vos_inference.py
+  # models to run; names are used everywhere downstream
+  variants:
+    sam2:                      # baseline (round 1, symlinked)
+      config: sam2_config
+      overrides: ["++model.samurai_mode=false", "++model.min_obj_score_logits=0.0"]
+      memory_selection_override: null
+      selection_kind: sam2
+    samurai_objthr0:           # baseline (round 1, symlinked)
+      config: samurai_config
+      overrides: ["++model.min_obj_score_logits=0.0"]
+      memory_selection_override: null
+      selection_kind: samurai_memsel
+    oracle_sam2_t05_nobf:      # round 1 upper bound (symlinked)
+      config: sam2_config
+      overrides: ["++model.samurai_mode=false", "++model.min_obj_score_logits=0.0"]
+      memory_selection_override: null
+      selection_kind: oracle_sam2
+      oracle: {base: sam2, tau: 0.5, obj_ptr: false, max_age: null, backfill: false}
+    oracle_sam2_t05_nobf_pr:   # upper bound with q-1 protected
+      config: sam2_config
+      overrides: ["++model.samurai_mode=false", "++model.min_obj_score_logits=0.0"]
+      memory_selection_override: null
+      selection_kind: oracle_sam2
+      oracle: {base: sam2, tau: 0.5, obj_ptr: false, max_age: null, backfill: false, protect_recent: true}
+    gate_sam2_obj2_pr:         # drop 0<obj<2, no back-fill, q-1 kept
+      config: sam2_config
+      overrides: ["++model.samurai_mode=false", "++model.min_obj_score_logits=0.0"]
+      memory_selection_override: null
+      selection_kind: gated_sam2
+      gate: {base: sam2, obj_thr: 2.0, anchor_thr: null, keep_empty: true, obj_ptr: false, backfill: false, protect_recent: true}
+    gate_sam2_obj4_pr:         # drop 0<obj<4, no back-fill, q-1 kept
+      config: sam2_config
+      overrides: ["++model.samurai_mode=false", "++model.min_obj_score_logits=0.0"]
+      memory_selection_override: null
+      selection_kind: gated_sam2
+      gate: {base: sam2, obj_thr: 4.0, anchor_thr: null, keep_empty: true, obj_ptr: false, backfill: false, protect_recent: true}
+    gate_sam2_obj4_bf_pr:      # drop 0<obj<4, back-fill, q-1 kept
+      config: sam2_config
+      overrides: ["++model.samurai_mode=false", "++model.min_obj_score_logits=0.0"]
+      memory_selection_override: null
+      selection_kind: gated_sam2
+      gate: {base: sam2, obj_thr: 4.0, anchor_thr: null, keep_empty: true, obj_ptr: false, backfill: true, protect_recent: true}
+    gate_sam2_anchor04_pr:     # drop cos(MGAP,cond)<0.4, q-1 kept
+      config: sam2_config
+      overrides: ["++model.samurai_mode=false", "++model.min_obj_score_logits=0.0"]
+      memory_selection_override: null
+      selection_kind: gated_sam2
+      gate: {base: sam2, obj_thr: null, anchor_thr: 0.4, keep_empty: true, obj_ptr: false, backfill: false, protect_recent: true}
+    gate_samurai_obj4_pr:      # SAMURAI rule, window only, q-1 kept
+      config: samurai_config
+      overrides: ["++model.min_obj_score_logits=0.0"]
+      memory_selection_override: null
+      selection_kind: gated_samurai
+      gate: {base: samurai, obj_thr: 4.0, anchor_thr: null, keep_empty: true, obj_ptr: false, backfill: false, protect_recent: true}
+    gate_samurai_obj4_bf_pr:   # SAMURAI rule + back-fill, q-1 kept (should ~= objgate_4)
+      config: samurai_config
+      overrides: ["++model.min_obj_score_logits=0.0"]
+      memory_selection_override: null
+      selection_kind: gated_samurai
+      gate: {base: samurai, obj_thr: 4.0, anchor_thr: null, keep_empty: true, obj_ptr: false, backfill: true, protect_recent: true}
+
+datasets:
+  davis2017:
+    root: /4T_2/GB_datasets/DAVIS2017/DAVIS
+    img_sub: JPEGImages/480p
+    ann_sub: Annotations/480p
+    split_file: /4T_2/GB_datasets/DAVIS2017/DAVIS/ImageSets/2017/val.txt
+    case_study_videos_file: experiments/memory_bank_analysis/configs/pilot_videos_davis2017.txt
+    videos_file: null   # full DAVIS-2017 val split (30 videos)
+  mose:
+    root: /4T_2/GB_datasets/MOSE/train
+    case_study_videos_file: experiments/memory_bank_analysis/configs/pilot_videos_mose.txt
+    img_sub: JPEGImages
+    ann_sub: Annotations
+    split_file: null
+    videos_file: experiments/memory_bank_analysis/configs/pilot_videos_mose_full.txt   # seeded random 150 of MOSE train (valid split has no public GT)
+
+extraction:
+  save_spatial_maps: false       # full [C,H,W] maskmem maps (large); off by default
+  max_candidate_lookback: null   # null = every earlier memory in the bank is a candidate
+
+labels:                          # GT is used post hoc only
+  failure_iou: 0.3
+  failure_iou_sensitivity: [0.1, 0.3, 0.5]
+  recovery_iou: 0.5
+  recovery_window: 5
+  occlusion_drop_ratio: 0.5
+  occlusion_window: 10
+  occlusion_phase_margin: 5
+  contamination_iou: 0.3
+  contamination_sensitivity: [0.1, 0.3, 0.5]
+
+tsne:
+  perplexity: 30
+  learning_rate: auto
+  init: pca
+  max_iter: 2000
+  random_state: 42
+  sensitivity_perplexities: [5, 15, 30, 50]
+  sensitivity_seeds: [42, 123, 2026]
+  pca_dim_if_above: 50           # joint PCA only when feature dim > this
+  max_points_main: 20000         # balanced subsample above this
+  max_points_sensitivity: 6000
+
+output_root: experiments/memory_bank_analysis/results/gated_memsel_pr_full
