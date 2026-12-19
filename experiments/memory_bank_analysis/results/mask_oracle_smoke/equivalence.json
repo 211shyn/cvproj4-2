@@ -1,0 +1,236 @@
+{
+ "all_ok": true,
+ "observe_equivalence": [
+  {
+   "variant": "sam2",
+   "video": "india",
+   "object_id": 1,
+   "max_abs_logit_diff": 0.0,
+   "bit_identical": true,
+   "n_frames_logged": 80,
+   "stages": {
+    "sam2": 80
+   },
+   "observe_chosen_eq_default": true
+  },
+  {
+   "variant": "sam2",
+   "video": "india",
+   "object_id": 2,
+   "max_abs_logit_diff": 0.0,
+   "bit_identical": true,
+   "n_frames_logged": 80,
+   "stages": {
+    "sam2": 80
+   },
+   "observe_chosen_eq_default": true
+  },
+  {
+   "variant": "sam2",
+   "video": "india",
+   "object_id": 3,
+   "max_abs_logit_diff": 0.0,
+   "bit_identical": true,
+   "n_frames_logged": 80,
+   "stages": {
+    "sam2": 80
+   },
+   "observe_chosen_eq_default": true
+  },
+  {
+   "variant": "sam2",
+   "video": "006e6b64",
+   "object_id": 1,
+   "max_abs_logit_diff": 0.0,
+   "bit_identical": true,
+   "n_frames_logged": 64,
+   "stages": {
+    "sam2": 64
+   },
+   "observe_chosen_eq_default": true
+  },
+  {
+   "variant": "sam2",
+   "video": "006e6b64",
+   "object_id": 2,
+   "max_abs_logit_diff": 0.0,
+   "bit_identical": true,
+   "n_frames_logged": 64,
+   "stages": {
+    "sam2": 64
+   },
+   "observe_chosen_eq_default": true
+  },
+  {
+   "variant": "samurai_objthr0",
+   "video": "india",
+   "object_id": 1,
+   "max_abs_logit_diff": 0.0,
+   "bit_identical": true,
+   "n_frames_logged": 80,
+   "stages": {
+    "stable": 47,
+    "warmup": 23,
+    "init": 10
+   },
+   "observe_chosen_eq_default": true
+  },
+  {
+   "variant": "samurai_objthr0",
+   "video": "india",
+   "object_id": 2,
+   "max_abs_logit_diff": 0.0,
+   "bit_identical": true,
+   "n_frames_logged": 80,
+   "stages": {
+    "stable": 37,
+    "warmup": 29,
+    "init": 14
+   },
+   "observe_chosen_eq_default": true
+  },
+  {
+   "variant": "samurai_objthr0",
+   "video": "india",
+   "object_id": 3,
+   "max_abs_logit_diff": 0.0,
+   "bit_identical": true,
+   "n_frames_logged": 80,
+   "stages": {
+    "warmup": 42,
+    "stable": 30,
+    "init": 8
+   },
+   "observe_chosen_eq_default": true
+  },
+  {
+   "variant": "samurai_objthr0",
+   "video": "006e6b64",
+   "object_id": 1,
+   "max_abs_logit_diff": 0.0,
+   "bit_identical": true,
+   "n_frames_logged": 64,
+   "stages": {
+    "init": 32,
+    "warmup": 32
+   },
+   "observe_chosen_eq_default": true
+  },
+  {
+   "variant": "samurai_objthr0",
+   "video": "006e6b64",
+   "object_id": 2,
+   "max_abs_logit_diff": 0.0,
+   "bit_identical": true,
+   "n_frames_logged": 64,
+   "stages": {
+    "warmup": 30,
+    "stable": 25,
+    "init": 9
+   },
+   "observe_chosen_eq_default": true
+  }
+ ],
+ "oracle_sanity": [
+  {
+   "variant": "sam2",
+   "video": "india",
+   "object_id": 1,
+   "n_frames": 80,
+   "n_changed": 19,
+   "n_chosen_worse_than_default": 0,
+   "n_chosen_not_best": 0,
+   "ok": true
+  },
+  {
+   "variant": "sam2",
+   "video": "india",
+   "object_id": 2,
+   "n_frames": 80,
+   "n_changed": 27,
+   "n_chosen_worse_than_default": 0,
+   "n_chosen_not_best": 0,
+   "ok": true
+  },
+  {
+   "variant": "sam2",
+   "video": "india",
+   "object_id": 3,
+   "n_frames": 80,
+   "n_changed": 29,
+   "n_chosen_worse_than_default": 0,
+   "n_chosen_not_best": 0,
+   "ok": true
+  },
+  {
+   "variant": "sam2",
+   "video": "006e6b64",
+   "object_id": 1,
+   "n_frames": 64,
+   "n_changed": 22,
+   "n_chosen_worse_than_default": 0,
+   "n_chosen_not_best": 0,
+   "ok": true
+  },
+  {
+   "variant": "sam2",
+   "video": "006e6b64",
+   "object_id": 2,
+   "n_frames": 64,
+   "n_changed": 21,
+   "n_chosen_worse_than_default": 0,
+   "n_chosen_not_best": 0,
+   "ok": true
+  },
+  {
+   "variant": "samurai_objthr0",
+   "video": "india",
+   "object_id": 1,
+   "n_frames": 80,
+   "n_changed": 29,
+   "n_chosen_worse_than_default": 0,
+   "n_chosen_not_best": 0,
+   "ok": true
+  },
+  {
+   "variant": "samurai_objthr0",
+   "video": "india",
+   "object_id": 2,
+   "n_frames": 80,
+   "n_changed": 27,
+   "n_chosen_worse_than_default": 0,
+   "n_chosen_not_best": 0,
+   "ok": true
+  },
+  {
+   "variant": "samurai_objthr0",
+   "video": "india",
+   "object_id": 3,
+   "n_frames": 80,
+   "n_changed": 38,
+   "n_chosen_worse_than_default": 0,
+   "n_chosen_not_best": 0,
+   "ok": true
+  },
+  {
+   "variant": "samurai_objthr0",
+   "video": "006e6b64",
+   "object_id": 1,
+   "n_frames": 64,
+   "n_changed": 24,
+   "n_chosen_worse_than_default": 0,
+   "n_chosen_not_best": 0,
+   "ok": true
+  },
+  {
+   "variant": "samurai_objthr0",
+   "video": "006e6b64",
+   "object_id": 2,
+   "n_frames": 64,
+   "n_changed": 18,
+   "n_chosen_worse_than_default": 0,
+   "n_chosen_not_best": 0,
+   "ok": true
+  }
+ ]
+}

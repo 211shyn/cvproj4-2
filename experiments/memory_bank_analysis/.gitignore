@@ -10,3 +10,8 @@ results/*/metrics/drift_per_frame.csv.gz
 results/*/metrics/selected_vs_nonselected_pairs_sample.csv.gz
 results/*/frame_signals_*.csv.gz
 results/drive_upload/
+# nested run dirs (e.g. results/<exp>/run/features/)
+results/**/features/
+results/**/embeddings/
+results/**/predictions/
+results/**/metadata/

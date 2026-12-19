@@ -1,0 +1,148 @@
+{
+ "git_commit": "c6113c8aa6f9b94d6eb5eb109b7462af66794db9",
+ "git_branch": "research/mask-oracle",
+ "git_status_short": "M experiments/memory_bank_analysis/scripts/run_inference.py\n M experiments/memory_bank_analysis/tests/test_oracle_selection.py\n?? experiments/memory_bank_analysis/configs/mask_oracle_full.yaml\n?? experiments/memory_bank_analysis/configs/mask_ranker_eval.yaml\n?? experiments/memory_bank_analysis/configs/mask_ranker_train.yaml\n?? experiments/memory_bank_analysis/configs/ranker_train_videos_mose.txt\n?? experiments/memory_bank_analysis/results/gated_smoke/run/features/\n?? experiments/memory_bank_analysis/results/gated_smoke/run/metadata/\n?? experiments/memory_bank_analysis/results/gated_smoke/run/predictions/\n?? experiments/memory_bank_analysis/results/mask_oracle_full/\n?? experiments/memory_bank_analysis/results/mask_oracle_smoke/\n?? experiments/memory_bank_analysis/results/mask_ranker_eval/\n?? experiments/memory_bank_analysis/results/mask_ranker_smoke/\n?? experiments/memory_bank_analysis/results/mask_ranker_train/\n?? experiments/memory_bank_analysis/scripts/mask_choice_analysis.py\n?? experiments/memory_bank_analysis/scripts/train_mask_ranker.py\n?? experiments/memory_bank_analysis/scripts/verify_mask_choice.py\n?? experiments/memory_bank_analysis/utils/mask_choice.py\n?? experiments/memory_bank_analysis/utils/mask_ranker.py",
+ "python": "3.10.22 (main, Oct 29 2026, 20:33:25) [GCC 14.3.0]",
+ "platform": "Linux-6.8.0-149-generic-x86_64-with-glibc2.35",
+ "torch": "2.11.0+cu128",
+ "torch_cuda": "12.8",
+ "cudnn": 91900,
+ "sklearn": "1.7.2",
+ "numpy": "1.26.4",
+ "sam2_module": "/home/user/Desktop/GB_workspace/SAMURAI/cvproj4-2-oracle/sam2/sam2/__init__.py",
+ "checkpoint": "/home/user/Desktop/GB_workspace/SAMURAI/cvproj4-2/sam2/checkpoints/sam2.1_hiera_base_plus.pt",
+ "argv": [
+  "experiments/memory_bank_analysis/scripts/run_inference.py",
+  "--config",
+  "experiments/memory_bank_analysis/configs/mask_ranker_train.yaml",
+  "--datasets",
+  "mose_train",
+  "--limit",
+  "1",
+  "--models",
+  "samurai_objthr0",
+  "--output-root",
+  "experiments/memory_bank_analysis/results/mask_ranker_smoke/app"
+ ],
+ "gpu": {
+  "CUDA_VISIBLE_DEVICES": "3",
+  "logical_device": "cuda:0",
+  "device_name": "NVIDIA RTX PRO 6000 Blackwell Max-Q Workstation Edition",
+  "total_mem_GB": 95.0,
+  "free_mem_GB_at_start": 87.3
+ },
+ "config": {
+  "run_name": "mask_ranker_train",
+  "gpu_physical_index": 3,
+  "seed": 42,
+  "model": {
+   "checkpoint": "/home/user/Desktop/GB_workspace/SAMURAI/cvproj4-2/sam2/checkpoints/sam2.1_hiera_base_plus.pt",
+   "sam2_config": "configs/sam2.1/sam2.1_hiera_b+.yaml",
+   "samurai_config": "configs/samurai/sam2.1_hiera_b+.yaml",
+   "autocast_bf16": true,
+   "variants": {
+    "sam2": {
+     "config": "sam2_config",
+     "overrides": [
+      "++model.samurai_mode=false",
+      "++model.min_obj_score_logits=0.0"
+     ],
+     "memory_selection_override": null,
+     "selection_kind": "sam2",
+     "mask_choice": "observe"
+    },
+    "samurai_objthr0": {
+     "config": "samurai_config",
+     "overrides": [
+      "++model.min_obj_score_logits=0.0"
+     ],
+     "memory_selection_override": null,
+     "selection_kind": "samurai_memsel",
+     "mask_choice": "observe"
+    },
+    "maskoracle_sam2": {
+     "config": "sam2_config",
+     "overrides": [
+      "++model.samurai_mode=false",
+      "++model.min_obj_score_logits=0.0"
+     ],
+     "memory_selection_override": null,
+     "selection_kind": "sam2",
+     "mask_choice": "oracle"
+    },
+    "maskoracle_samurai": {
+     "config": "samurai_config",
+     "overrides": [
+      "++model.min_obj_score_logits=0.0"
+     ],
+     "memory_selection_override": null,
+     "selection_kind": "samurai_memsel",
+     "mask_choice": "oracle"
+    }
+   }
+  },
+  "datasets": {
+   "davis2017_train": {
+    "root": "/4T_2/GB_datasets/DAVIS2017/DAVIS",
+    "img_sub": "JPEGImages/480p",
+    "ann_sub": "Annotations/480p",
+    "split_file": "/4T_2/GB_datasets/DAVIS2017/DAVIS/ImageSets/2017/train.txt",
+    "case_study_videos_file": null,
+    "videos_file": null
+   },
+   "mose_train": {
+    "root": "/4T_2/GB_datasets/MOSE/train",
+    "case_study_videos_file": null,
+    "img_sub": "JPEGImages",
+    "ann_sub": "Annotations",
+    "split_file": null,
+    "videos_file": "experiments/memory_bank_analysis/configs/ranker_train_videos_mose.txt"
+   }
+  },
+  "extraction": {
+   "save_spatial_maps": false,
+   "max_candidate_lookback": null
+  },
+  "labels": {
+   "failure_iou": 0.3,
+   "failure_iou_sensitivity": [
+    0.1,
+    0.3,
+    0.5
+   ],
+   "recovery_iou": 0.5,
+   "recovery_window": 5,
+   "occlusion_drop_ratio": 0.5,
+   "occlusion_window": 10,
+   "occlusion_phase_margin": 5,
+   "contamination_iou": 0.3,
+   "contamination_sensitivity": [
+    0.1,
+    0.3,
+    0.5
+   ]
+  },
+  "tsne": {
+   "perplexity": 30,
+   "learning_rate": "auto",
+   "init": "pca",
+   "max_iter": 2000,
+   "random_state": 42,
+   "sensitivity_perplexities": [
+    5,
+    15,
+    30,
+    50
+   ],
+   "sensitivity_seeds": [
+    42,
+    123,
+    2026
+   ],
+   "pca_dim_if_above": 50,
+   "max_points_main": 20000,
+   "max_points_sensitivity": 6000
+  },
+  "output_root": "experiments/memory_bank_analysis/results/mask_ranker_smoke/app"
+ }
+}

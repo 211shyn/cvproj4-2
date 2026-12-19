@@ -85,6 +85,13 @@ def build_predictors(cfg, log):
             if v["memory_selection_override"] is not None:
                 raise ValueError(f"{name}: oracle and memory_selection_override cannot be combined")
             OracleMemorySelector(p, **v["oracle"]).install()
+        elif v.get("mask_choice"):
+            # mask-candidate choice: "observe" (original choice, logged) or "oracle" (GT-best candidate)
+            if v["memory_selection_override"] is not None:
+                raise ValueError(f"{name}: mask_choice and memory_selection_override cannot be combined")
+            from utils.mask_choice import MaskChoiceSelector
+            MaskChoiceSelector(p, mode=v["mask_choice"], ranker_path=v.get("ranker_path"),
+                               margin=v.get("ranker_margin", 0.0), stages=v.get("ranker_stages")).install()
         elif v.get("gate"):
             # GT-free gated selection (judges frames from the model's own outputs only)
             if v["memory_selection_override"] is not None:
@@ -95,7 +102,7 @@ def build_predictors(cfg, log):
         preds[name] = (p, logger, v["selection_kind"])
         log(f"built {name}: cfg={cfile} overrides={v['overrides']} samurai_mode={p.samurai_mode} "
             f"min_obj_score_logits={p.min_obj_score_logits} memsel_override={v['memory_selection_override']} "
-            f"num_maskmem={p.num_maskmem} max_obj_ptrs={p.max_obj_ptrs_in_encoder} oracle={v.get('oracle')} gate={v.get('gate')} "
+            f"num_maskmem={p.num_maskmem} max_obj_ptrs={p.max_obj_ptrs_in_encoder} oracle={v.get('oracle')} gate={v.get('gate')} mask_choice={v.get('mask_choice')} kf_score_weight={getattr(p, 'kf_score_weight', None)} "
             f"memory_bank_iou_threshold={getattr(p, 'memory_bank_iou_threshold', None)} "
             f"stable_ious_threshold={getattr(p, 'stable_ious_threshold', None)} "
             f"memory_bank_obj_score_threshold={getattr(p, 'memory_bank_obj_score_threshold', None)}")
@@ -187,7 +194,7 @@ def process_video(cfg, ds_name, ds_cfg, video, preds, bcache, out_root, log):
         pred, logger, kind = preds[mname]
         t0 = time.time()
         torch.cuda.reset_peak_memory_stats()
-        frame_rows, sel_rows = [], []
+        frame_rows, sel_rows, mc_rows = [], [], []
         vecs = {"maskmem_gap": [], "maskmem_mgap": [], "obj_ptr": []}
         spatial = []
         per_obj_logits = {}
@@ -195,6 +202,10 @@ def process_video(cfg, ds_name, ds_cfg, video, preds, bcache, out_root, log):
             first_mask = labels[0] == oid
             logits = run_object(pred, logger, state, oid, first_mask, autocast_ctx, gt_labels=labels)
             oracle = getattr(pred, "oracle_selector", None)
+            probe = getattr(pred, "mask_choice_probe", None)
+            if probe is not None:
+                mc_rows += [{"model_name": mname, "dataset_name": ds_name, "video_name": video,
+                             "object_id": oid, **r} for r in probe.rows]
             per_obj_logits[oid] = logits
             od = state["output_dict"]
             cond_frames = sorted(od["cond_frame_outputs"].keys())
@@ -304,6 +315,8 @@ def process_video(cfg, ds_name, ds_cfg, video, preds, bcache, out_root, log):
         pd.DataFrame(frame_rows).to_csv(os.path.join(mdir, "frames.csv.gz"), index=False)
         pd.DataFrame(sel_rows).to_csv(os.path.join(mdir, "selection.csv.gz"), index=False)
         pd.DataFrame(jf).to_csv(os.path.join(mdir, "jf.csv"), index=False)
+        if mc_rows:
+            pd.DataFrame(mc_rows).to_csv(os.path.join(mdir, "mask_choice.csv.gz"), index=False)
         stats = {"seconds": time.time() - t0, "frames": T, "objects": len(obj_ids),
                  "peak_gpu_mem_GB": torch.cuda.max_memory_allocated() / 2**30,
                  "n_frame_rows": len(frame_rows), "n_selection_rows": len(sel_rows)}

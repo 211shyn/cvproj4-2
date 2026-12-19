@@ -242,3 +242,46 @@ def test_protect_recent_gate():
     g = GatedMemorySelector(SimpleNamespace(samurai_mode=False), base="sam2", obj_thr=4.0, protect_recent=True)
     g.good = {5: False, 6: False}
     assert g.is_good(7, 6) and not g.is_good(7, 5) and not g.is_good(8, 6)
+
+
+# ------------------------------------------------------------------ mask-candidate choice
+def test_mask_choice_patch_replaces_every_argmax():
+    import inspect
+    from sam2.modeling.sam2_base import SAM2Base
+    from utils.mask_choice import _patched_forward_sam_heads
+    fn = _patched_forward_sam_heads(SAM2Base)
+    assert fn.__name__ == "_forward_sam_heads"
+    assert inspect.getsource(SAM2Base._forward_sam_heads).count("torch.argmax(") == 4
+
+
+def _mc(mode, labels):
+    from utils.mask_choice import MaskChoiceSelector
+    s = MaskChoiceSelector(SimpleNamespace(), mode=mode)
+    s.set_target(labels, obj_id=1)
+    s.cur_frame, s.video_hw = 0, (4, 4)
+    return s
+
+
+def test_mask_choice_observe_and_oracle():
+    gt = np.zeros((4, 4), np.uint8); gt[:2, :2] = 1
+    c_good = np.zeros((4, 4), bool); c_good[:2, :2] = True        # IoU 1
+    c_half = np.zeros((4, 4), bool); c_half[0, :2] = True         # IoU 0.5
+    c_bad = np.zeros((4, 4), bool); c_bad[3, 3] = True            # IoU 0
+    lr = torch.cat([_logits(c) for c in (c_bad, c_half, c_good)], dim=1)   # [1,3,4,4]
+    ious = torch.tensor([[0.9, 0.5, 0.1]])                       # model prefers the bad one
+    kf = torch.tensor([0.0, 0.0, 1.0])
+    w = 0.25 * kf + 0.75 * ious
+    o = _mc("observe", [gt])
+    assert int(o.choose(ious, kf, lr, "stable", w)) == 0
+    assert o.rows[0]["gt_score_2"] == 1.0 and o.rows[0]["chosen_idx"] == 0
+    r = _mc("oracle", [gt])
+    assert int(r.choose(ious, kf, lr, "stable", w)) == 2
+    assert r.rows[0]["default_idx"] == 0 and r.rows[0]["chosen_idx"] == 2
+    # absent object: an empty candidate wins; ties keep the model's choice
+    empty = np.zeros((4, 4), bool)
+    lr2 = torch.cat([_logits(c) for c in (c_bad, empty, empty)], dim=1)
+    r2 = _mc("oracle", [np.zeros((4, 4), np.uint8)])
+    assert int(r2.choose(torch.tensor([[0.9, 0.5, 0.6]]), None, lr2, "sam2", None)) == 2
+    # unannotated frame: model's choice
+    r3 = _mc("oracle", [None])
+    assert int(r3.choose(ious, None, lr, "sam2", None)) == 0
